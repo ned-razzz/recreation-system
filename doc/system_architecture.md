@@ -14,7 +14,9 @@ flowchart LR
         end
     end
 
-    participant_gui <-->|HTTP| recreation_system
-    operator_gui <-->|HTTP| recreation_system
+    participant_gui <-->|HTTP 초기 접속/API| recreation_system
+    participant_gui <-->|WebSocket 실시간 상태| recreation_system
+    operator_gui <-->|HTTP 초기 접속/API| recreation_system
+    operator_gui <-->|WebSocket 운영 명령/상태| recreation_system
     recreation_system <-->|HTTP| presentation_ppt
 ```

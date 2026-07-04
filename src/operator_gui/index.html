@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recreation Operator</title>
+    <link rel="stylesheet" href="/operator_static/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">operator_gui</p>
+          <h1>레크레이션 운영</h1>
+        </div>
+        <div class="connection" id="connectionState">연결 대기</div>
+      </header>
+
+      <section class="status-grid" aria-label="운영 상태">
+        <article class="metric">
+          <span>세션</span>
+          <strong id="sessionStatus">-</strong>
+        </article>
+        <article class="metric">
+          <span>참가자</span>
+          <strong id="participantCount">0</strong>
+        </article>
+        <article class="metric">
+          <span>접속 중</span>
+          <strong id="connectedCount">0</strong>
+        </article>
+      </section>
+
+      <section class="toolbar" aria-label="세션 조작">
+        <button class="primary" id="startSessionButton" type="button">세션 시작</button>
+        <button class="danger" id="endSessionButton" type="button">세션 종료</button>
+      </section>
+
+      <section class="panel access-panel">
+        <div class="panel-heading">
+          <h2>참가자 접속</h2>
+          <span id="accessState">주소 확인 중</span>
+        </div>
+        <div class="access-content">
+          <div class="qr-frame">
+            <img id="participantQr" alt="참가자 접속 QR 코드" hidden />
+          </div>
+          <div class="access-details">
+            <span class="field-label">접속 주소</span>
+            <a id="participantUrl" class="participant-url" href="/user">-</a>
+            <button class="secondary" id="copyUrlButton" type="button">주소 복사</button>
+            <div class="candidate-list" id="candidateUrls"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>참가자 상태</h2>
+          <span id="lastUpdated">-</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>참가자 ID</th>
+                <th>닉네임</th>
+                <th>접속 상태</th>
+                <th>팀</th>
+                <th>점수</th>
+              </tr>
+            </thead>
+            <tbody id="participantRows">
+              <tr>
+                <td colspan="5" class="empty">참가자 없음</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script src="/operator_static/app.js" defer></script>
+  </body>
+</html>
