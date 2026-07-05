@@ -4,10 +4,16 @@ const nicknameInput = document.querySelector("#nicknameInput");
 const realNameInput = document.querySelector("#realNameInput");
 const joinButton = document.querySelector("#joinButton");
 const formMessage = document.querySelector("#formMessage");
+const answerPanel = document.querySelector("#answerPanel");
+const answerState = document.querySelector("#answerState");
+const answerButton = document.querySelector("#answerButton");
+const answerMessage = document.querySelector("#answerMessage");
 const socketState = document.querySelector("#socketState");
 const sessionStatus = document.querySelector("#sessionStatus");
 const nicknameStatus = document.querySelector("#nicknameStatus");
 const participantStatus = document.querySelector("#participantStatus");
+const myScoreStatus = document.querySelector("#myScoreStatus");
+const teamScoreStatus = document.querySelector("#teamScoreStatus");
 const participantId = document.querySelector("#participantId");
 const participantNickname = document.querySelector("#participantNickname");
 const participantRealName = document.querySelector("#participantRealName");
@@ -36,6 +42,16 @@ const connectionLabels = {
   session_ended: "세션 종료",
 };
 
+const responseLabels = {
+  answer_available: "정답 버튼을 누를 수 있습니다.",
+  judgment_pending: "정답 기회를 얻었습니다.",
+  candidate_selected: "다른 참가자의 판정 대기 중입니다.",
+  judged_correct: "정답 처리되었습니다.",
+  judged_wrong: "오답 처리되었습니다.",
+  wrong_limited: "오답 제한 중입니다.",
+  unavailable: "정답 버튼 대기 중입니다.",
+};
+
 function websocketUrl(path) {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   return `${protocol}//${window.location.host}${path}`;
@@ -51,8 +67,38 @@ function setFormMessage(message, isError = false) {
   formMessage.classList.toggle("is-error", isError);
 }
 
+function setAnswerMessage(message, isError = false) {
+  answerMessage.textContent = message;
+  answerMessage.classList.toggle("is-error", isError);
+}
+
+function renderAnswerState(participant, quiz, session) {
+  const quizIsVisible = participant && quiz.status && quiz.status !== "idle";
+  answerPanel.hidden = !quizIsVisible;
+
+  if (!quizIsVisible) {
+    answerButton.disabled = true;
+    setAnswerMessage("");
+    return;
+  }
+
+  const responseStatus = participant.response_status || "unavailable";
+  const limitSuffix =
+    responseStatus === "wrong_limited" && participant.wrong_limit_remaining
+      ? ` (${participant.wrong_limit_remaining}회 남음)`
+      : "";
+
+  answerState.textContent =
+    quiz.question_number > 0
+      ? `문제 ${quiz.question_number}`
+      : "정답 버튼 대기";
+  setAnswerMessage(`${responseLabels[responseStatus] || responseStatus}${limitSuffix}`);
+  answerButton.disabled = session.status === "ended" || !participant.can_answer;
+}
+
 function renderState(snapshot) {
   const session = snapshot.session || { status: "ready" };
+  const quiz = snapshot.quiz || { status: "idle", question_number: 0 };
   const participants = snapshot.participants || [];
   const participant = participants.find(
     (item) => item.participant_id === currentParticipantId,
@@ -68,10 +114,13 @@ function renderState(snapshot) {
     nicknameStatus.textContent = currentNickname || "-";
     participantStatus.textContent =
       session.status === "ended" ? "세션 종료" : "미접속";
+    myScoreStatus.textContent = "0";
+    teamScoreStatus.textContent = "0";
     participantId.textContent = currentParticipantId || "-";
     participantNickname.textContent = currentNickname || "-";
     participantRealName.textContent = currentRealName || "-";
     participantTeam.textContent = "미배정";
+    renderAnswerState(null, quiz, session);
     return;
   }
 
@@ -83,10 +132,13 @@ function renderState(snapshot) {
   nicknameStatus.textContent = participant.nickname;
   participantStatus.textContent =
     connectionLabels[participant.connection_status] || participant.connection_status;
+  myScoreStatus.textContent = String(participant.score ?? 0);
+  teamScoreStatus.textContent = String(participant.team_score ?? 0);
   participantId.textContent = participant.participant_id;
   participantNickname.textContent = participant.nickname;
   participantRealName.textContent = currentRealName || "-";
   participantTeam.textContent = participant.team || "미배정";
+  renderAnswerState(participant, quiz, session);
 }
 
 async function fetchSnapshot() {
@@ -127,6 +179,38 @@ async function joinParticipant(nickname, realName, participantIdToRestore) {
   window.localStorage.setItem(realNameKey, currentRealName);
   renderState(payload.state);
   connectParticipantSocket();
+}
+
+async function submitAnswer() {
+  if (!currentParticipantId) {
+    return;
+  }
+
+  answerButton.disabled = true;
+  try {
+    const response = await fetch("/api/quiz/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ participant_id: currentParticipantId }),
+    });
+
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({ detail: "answer_failed" }));
+      throw new Error(detail.detail || "answer_failed");
+    }
+
+    const payload = await response.json();
+    renderState(payload.state);
+  } catch (error) {
+    const messages = {
+      answer_not_accepting: "지금은 정답 버튼을 누를 수 없습니다.",
+      answer_blocked: "오답 제한 중입니다.",
+      candidate_already_selected: "이미 정답 기회 대상자가 선정되었습니다.",
+      unknown_participant: "참가자 정보를 찾을 수 없습니다.",
+    };
+    setAnswerMessage(messages[error.message] || "정답 버튼 입력에 실패했습니다.", true);
+    await fetchSnapshot().catch(() => setSocketState("조회 실패", "is-closed"));
+  }
 }
 
 function connectParticipantSocket() {
@@ -187,6 +271,8 @@ joinForm.addEventListener("submit", async (event) => {
     setFormMessage(message, true);
   }
 });
+
+answerButton.addEventListener("click", submitAnswer);
 
 async function boot() {
   if (currentNickname) {

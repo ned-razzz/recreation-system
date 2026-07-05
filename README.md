@@ -10,11 +10,15 @@ src/
     .venv/
     requirements.txt
     main.py
+  recreation_db/
+    recreation.sqlite3
   operator_gui/
   user_gui/
 ```
 
 `operator_gui`와 `user_gui`는 별도 프론트엔드 빌드 없이 `recreation_service`가 정적 파일로 제공한다.
+세션, 참가자, 팀, 퀴즈, 점수, 결과 데이터는 `src/recreation_db/recreation.sqlite3`에 SQLite로 저장한다.
+생성된 SQLite 파일은 런타임 데이터이므로 git에는 포함하지 않는다.
 
 ## 설치
 
@@ -81,6 +85,14 @@ QR 이미지를 바로 첨부해야 하는 경우 다음 PNG URL을 사용한다
 ```text
 GET /api/presentation/participant-access/qr.png
 ```
+
+발표 PPT는 진행 상태와 결과 데이터를 다음 API로 조회할 수 있다.
+
+```text
+GET /api/presentation/state
+```
+
+응답에는 참가자 수, 팀 배정, 정답 기회 대상자, 개인/팀 점수, 순위, 우승 팀 후보, MVP 후보와 확정 MVP가 포함된다.
 
 ## 발표 PPT PDF 변환
 

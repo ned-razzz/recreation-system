@@ -4,11 +4,10 @@ import asyncio
 import io
 import ipaddress
 import socket
-from datetime import datetime, timezone
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
-from uuid import uuid4
 
 import qrcode
 from fastapi import (
@@ -26,6 +25,11 @@ from pydantic import BaseModel
 
 
 SRC_DIR = Path(__file__).resolve().parents[1]
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from recreation_db import RecreationRepository
+
 USER_GUI_DIR = SRC_DIR / "user_gui"
 OPERATOR_GUI_DIR = SRC_DIR / "operator_gui"
 
@@ -42,6 +46,29 @@ class TeamCreateRequest(BaseModel):
 
 class ParticipantTeamRequest(BaseModel):
     team: str | None = None
+
+
+class QuizJudgmentRequest(BaseModel):
+    result: str
+
+
+class AnswerRequest(BaseModel):
+    participant_id: str
+
+
+class ScoreCreateRequest(BaseModel):
+    participant_id: str
+    points: int
+    reason: str | None = None
+
+
+class ScoreUpdateRequest(BaseModel):
+    points: int
+    reason: str | None = None
+
+
+class MvpConfirmRequest(BaseModel):
+    participant_id: str
 
 
 def get_lan_ipv4_addresses() -> list[str]:
@@ -149,6 +176,49 @@ def build_presentation_access_info(request: Request) -> dict[str, Any]:
     }
 
 
+def build_presentation_state(snapshot: dict[str, Any]) -> dict[str, Any]:
+    team_assignments: dict[str, list[dict[str, Any]]] = {
+        team: [] for team in snapshot["teams"]
+    }
+    for participant in snapshot["participants"]:
+        if participant["team"]:
+            team_assignments.setdefault(participant["team"], []).append(
+                {
+                    "participant_id": participant["participant_id"],
+                    "nickname": participant["nickname"],
+                    "score": participant["score"],
+                    "correct_count": participant["correct_count"],
+                }
+            )
+
+    return {
+        "type": "presentation_state",
+        "participant_count": snapshot["participant_count"],
+        "teams": [
+            {
+                "name": team,
+                "score": next(
+                    (
+                        row["score"]
+                        for row in snapshot["scores"]["teams"]
+                        if row["team"] == team
+                    ),
+                    0,
+                ),
+                "participants": team_assignments.get(team, []),
+            }
+            for team in snapshot["teams"]
+        ],
+        "quiz": snapshot["quiz"],
+        "scores": snapshot["scores"],
+        "results": {
+            "winning_team": snapshot["results"]["winning_team"],
+            "mvp_candidates": snapshot["results"]["mvp_candidates"],
+            "confirmed_mvp": snapshot["results"]["confirmed_mvp"],
+        },
+    }
+
+
 def build_qr_png_response(url: str) -> Response:
     qr_image = qrcode.make(url)
     buffer = io.BytesIO()
@@ -163,149 +233,83 @@ def build_qr_png_response(url: str) -> Response:
 class RecreationState:
     def __init__(self) -> None:
         self._lock = asyncio.Lock()
-        self._session: dict[str, Any] = {
-            "status": "ready",
-            "started_at": None,
-            "ended_at": None,
-        }
-        self._participants: dict[str, dict[str, Any]] = {}
-        self._teams: list[str] = []
+        self._repository = RecreationRepository()
 
     async def snapshot(self) -> dict[str, Any]:
         async with self._lock:
-            return self._snapshot_unlocked()
+            return self._repository.snapshot()
 
     async def join_participant(
         self, nickname: str, real_name: str, participant_id: str | None
     ) -> tuple[dict[str, Any], bool, dict[str, Any]]:
-        normalized_nickname = nickname.strip()
-        normalized_real_name = real_name.strip()
-        if not normalized_nickname:
-            raise HTTPException(status_code=400, detail="nickname_required")
-        if not normalized_real_name:
-            raise HTTPException(status_code=400, detail="real_name_required")
-
         async with self._lock:
-            if self._session["status"] == "ended":
-                raise HTTPException(status_code=409, detail="session_ended")
-
-            restored = bool(participant_id and participant_id in self._participants)
-            if restored:
-                participant = self._participants[participant_id or ""]
-                participant["nickname"] = normalized_nickname
-                participant["real_name"] = normalized_real_name
-                participant["connection_status"] = "connected"
-                participant["last_seen_at"] = self._now()
-            else:
-                participant_id = f"P-{uuid4().hex[:8].upper()}"
-                participant = {
-                    "participant_id": participant_id,
-                    "nickname": normalized_nickname,
-                    "real_name": normalized_real_name,
-                    "connection_status": "connected",
-                    "joined_at": self._now(),
-                    "last_seen_at": self._now(),
-                    "team": None,
-                    "score": 0,
-                }
-                self._participants[participant_id] = participant
-
-            return dict(participant), restored, self._snapshot_unlocked()
+            return self._repository.join_participant(
+                nickname, real_name, participant_id
+            )
 
     async def set_participant_connection(
         self, participant_id: str, connected: bool
     ) -> dict[str, Any]:
         async with self._lock:
-            participant = self._participants.get(participant_id)
-            if participant:
-                participant["connection_status"] = (
-                    "session_ended"
-                    if self._session["status"] == "ended"
-                    else "connected"
-                    if connected
-                    else "disconnected"
-                )
-                participant["last_seen_at"] = self._now()
-            return self._snapshot_unlocked()
+            return self._repository.set_participant_connection(participant_id, connected)
 
     async def has_participant(self, participant_id: str) -> bool:
         async with self._lock:
-            return participant_id in self._participants
+            return self._repository.has_participant(participant_id)
 
     async def add_team(self, name: str) -> dict[str, Any]:
-        normalized_name = name.strip()
-        if not normalized_name:
-            raise HTTPException(status_code=400, detail="team_required")
-
         async with self._lock:
-            if normalized_name in self._teams:
-                raise HTTPException(status_code=409, detail="team_duplicate")
-
-            self._teams.append(normalized_name)
-            return self._snapshot_unlocked()
+            return self._repository.add_team(name)
 
     async def delete_team(self, name: str) -> dict[str, Any]:
         async with self._lock:
-            if name not in self._teams:
-                raise HTTPException(status_code=404, detail="unknown_team")
-
-            self._teams.remove(name)
-            for participant in self._participants.values():
-                if participant["team"] == name:
-                    participant["team"] = None
-
-            return self._snapshot_unlocked()
+            return self._repository.delete_team(name)
 
     async def set_participant_team(
         self, participant_id: str, team: str | None
     ) -> dict[str, Any]:
-        normalized_team = team.strip() if team else None
-        if team is not None and not normalized_team:
-            raise HTTPException(status_code=400, detail="team_required")
-
         async with self._lock:
-            participant = self._participants.get(participant_id)
-            if not participant:
-                raise HTTPException(status_code=404, detail="unknown_participant")
-
-            if normalized_team is not None and normalized_team not in self._teams:
-                raise HTTPException(status_code=404, detail="unknown_team")
-
-            participant["team"] = normalized_team
-            return self._snapshot_unlocked()
+            return self._repository.set_participant_team(participant_id, team)
 
     async def start_session(self) -> dict[str, Any]:
         async with self._lock:
-            if self._session["status"] != "ended":
-                self._session["status"] = "active"
-                self._session["started_at"] = self._session["started_at"] or self._now()
-                self._session["ended_at"] = None
-            return self._snapshot_unlocked()
+            return self._repository.start_session()
 
     async def end_session(self) -> dict[str, Any]:
         async with self._lock:
-            self._session["status"] = "ended"
-            self._session["ended_at"] = self._now()
-            for participant in self._participants.values():
-                participant["connection_status"] = "session_ended"
-                participant["last_seen_at"] = self._now()
-            return self._snapshot_unlocked()
+            return self._repository.end_session()
 
-    def _snapshot_unlocked(self) -> dict[str, Any]:
-        participants = sorted(
-            (dict(participant) for participant in self._participants.values()),
-            key=lambda item: item["joined_at"],
-        )
-        return {
-            "session": dict(self._session),
-            "participants": participants,
-            "participant_count": len(participants),
-            "teams": list(self._teams),
-        }
+    async def start_question(self) -> dict[str, Any]:
+        async with self._lock:
+            return self._repository.start_question()
 
-    @staticmethod
-    def _now() -> str:
-        return datetime.now(timezone.utc).isoformat()
+    async def reopen_question(self) -> dict[str, Any]:
+        async with self._lock:
+            return self._repository.reopen_question()
+
+    async def submit_answer(self, participant_id: str) -> dict[str, Any]:
+        async with self._lock:
+            return self._repository.submit_answer(participant_id)
+
+    async def judge_answer(self, result: str) -> dict[str, Any]:
+        async with self._lock:
+            return self._repository.judge_answer(result)
+
+    async def add_score(
+        self, participant_id: str, points: int, reason: str | None
+    ) -> dict[str, Any]:
+        async with self._lock:
+            return self._repository.add_score(participant_id, points, reason)
+
+    async def update_score(
+        self, score_id: str, points: int, reason: str | None
+    ) -> dict[str, Any]:
+        async with self._lock:
+            return self._repository.update_score(score_id, points, reason)
+
+    async def confirm_mvp(self, participant_id: str) -> dict[str, Any]:
+        async with self._lock:
+            return self._repository.confirm_mvp(participant_id)
 
 
 class ConnectionManager:
@@ -418,6 +422,11 @@ async def get_presentation_participant_access_qr(request: Request) -> Response:
     return build_qr_png_response(access_info["participant_url"])
 
 
+@app.get("/api/presentation/state")
+async def get_presentation_state() -> dict[str, Any]:
+    return build_presentation_state(await state.snapshot())
+
+
 @app.get("/api/qr")
 async def get_qr(url: str = Query(..., min_length=1, max_length=2048)) -> Response:
     parsed_url = urlparse(url)
@@ -459,6 +468,57 @@ async def set_participant_team(
     participant_id: str, payload: ParticipantTeamRequest
 ) -> dict[str, Any]:
     snapshot = await state.set_participant_team(participant_id, payload.team)
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
+@app.post("/api/quiz/start-question")
+async def start_question() -> dict[str, Any]:
+    snapshot = await state.start_question()
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
+@app.post("/api/quiz/reopen")
+async def reopen_question() -> dict[str, Any]:
+    snapshot = await state.reopen_question()
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
+@app.post("/api/quiz/answer")
+async def submit_answer(payload: AnswerRequest) -> dict[str, Any]:
+    snapshot = await state.submit_answer(payload.participant_id)
+    await connections.broadcast_state(snapshot)
+    return {"accepted": True, "state": snapshot}
+
+
+@app.post("/api/quiz/judge")
+async def judge_answer(payload: QuizJudgmentRequest) -> dict[str, Any]:
+    snapshot = await state.judge_answer(payload.result)
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
+@app.post("/api/scores")
+async def add_score(payload: ScoreCreateRequest) -> dict[str, Any]:
+    snapshot = await state.add_score(
+        payload.participant_id, payload.points, payload.reason
+    )
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
+@app.patch("/api/scores/{score_id}")
+async def update_score(score_id: str, payload: ScoreUpdateRequest) -> dict[str, Any]:
+    snapshot = await state.update_score(score_id, payload.points, payload.reason)
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
+@app.post("/api/results/confirm")
+async def confirm_result(payload: MvpConfirmRequest) -> dict[str, Any]:
+    snapshot = await state.confirm_mvp(payload.participant_id)
     await connections.broadcast_state(snapshot)
     return {"state": snapshot}
 

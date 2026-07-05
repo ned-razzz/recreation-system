@@ -47,6 +47,15 @@
         </form>
       </section>
 
+      <section class="answer-panel" id="answerPanel" hidden>
+        <div>
+          <p class="eyebrow">answer</p>
+          <h2 id="answerState">정답 버튼 대기</h2>
+        </div>
+        <button id="answerButton" type="button">정답</button>
+        <p class="form-message" id="answerMessage"></p>
+      </section>
+
       <section class="status-grid" aria-label="참가 상태">
         <article class="metric">
           <span>세션</span>
@@ -59,6 +68,14 @@
         <article class="metric">
           <span>접속 상태</span>
           <strong id="participantStatus">-</strong>
+        </article>
+        <article class="metric">
+          <span>내 점수</span>
+          <strong id="myScoreStatus">0</strong>
+        </article>
+        <article class="metric">
+          <span>팀 점수</span>
+          <strong id="teamScoreStatus">0</strong>
         </article>
       </section>
 

@@ -84,6 +84,7 @@ h2 {
 }
 
 .join-panel,
+.answer-panel,
 .metric,
 .panel {
   border: 1px solid var(--line);
@@ -93,6 +94,29 @@ h2 {
 
 .join-panel {
   padding: 18px;
+}
+
+.answer-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 18px;
+}
+
+.answer-panel[hidden] {
+  display: none;
+}
+
+.answer-panel .form-message {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+#answerButton {
+  min-height: 64px;
+  font-size: 22px;
 }
 
 label {
@@ -222,6 +246,7 @@ dd {
 
   .status-grid,
   .join-fields,
+  .answer-panel,
   dl div {
     grid-template-columns: 1fr;
   }

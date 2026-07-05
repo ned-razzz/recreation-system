@@ -2,5 +2,7 @@
 src/recreation_service/.venv/
 __pycache__/
 *.py[cod]
+*.sqlite
+*.sqlite3
 .codex/
 .agents/

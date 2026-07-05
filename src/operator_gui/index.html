@@ -29,6 +29,10 @@
           <span>접속 중</span>
           <strong id="connectedCount">0</strong>
         </article>
+        <article class="metric">
+          <span>퀴즈</span>
+          <strong id="quizStatus">-</strong>
+        </article>
       </section>
 
       <section class="toolbar" aria-label="세션 조작">
@@ -60,6 +64,94 @@
         <div class="team-list" id="teamList">팀 없음</div>
       </section>
 
+      <section class="panel operation-panel">
+        <div class="panel-heading">
+          <h2>퀴즈 정답 기회</h2>
+          <span id="questionNumber">문제 없음</span>
+        </div>
+        <div class="control-row">
+          <button class="primary" id="startQuestionButton" type="button">문제 시작</button>
+          <button class="secondary" id="reopenQuestionButton" type="button">
+            다음 정답 기회
+          </button>
+          <button class="primary" id="judgeCorrectButton" type="button">정답 처리</button>
+          <button class="danger" id="judgeWrongButton" type="button">오답 처리</button>
+        </div>
+        <dl class="status-list">
+          <div>
+            <dt>상태</dt>
+            <dd id="quizStateLabel">-</dd>
+          </div>
+          <div>
+            <dt>정답 기회</dt>
+            <dd id="candidateInfo">대상자 없음</dd>
+          </div>
+        </dl>
+        <p class="form-message" id="quizMessage"></p>
+      </section>
+
+      <section class="panel score-panel">
+        <div class="panel-heading">
+          <h2>점수 관리</h2>
+          <span>개인 점수 수동 입력</span>
+        </div>
+        <form class="score-form" id="scoreForm">
+          <label for="scoreParticipantSelect">참가자</label>
+          <select id="scoreParticipantSelect" required></select>
+          <label for="scorePointsInput">점수</label>
+          <input id="scorePointsInput" type="number" step="1" value="10" required />
+          <label for="scoreReasonInput">사유</label>
+          <input
+            id="scoreReasonInput"
+            type="text"
+            maxlength="80"
+            placeholder="퀴즈 정답, 활동 게임 결과 등"
+          />
+          <button class="primary" id="addScoreButton" type="submit">점수 입력</button>
+        </form>
+        <p class="form-message" id="scoreMessage"></p>
+        <div class="table-wrap compact-table">
+          <table>
+            <thead>
+              <tr>
+                <th>참가자</th>
+                <th>점수</th>
+                <th>사유</th>
+                <th>수정</th>
+              </tr>
+            </thead>
+            <tbody id="scoreRows">
+              <tr>
+                <td colspan="4" class="empty">점수 이력 없음</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel results-panel">
+        <div class="panel-heading">
+          <h2>결과 및 MVP</h2>
+          <span id="winningTeam">우승 팀 없음</span>
+        </div>
+        <div class="results-grid">
+          <section>
+            <h3>팀 순위</h3>
+            <ol class="ranking-list" id="teamRankings"></ol>
+          </section>
+          <section>
+            <h3>참가자 순위</h3>
+            <ol class="ranking-list" id="participantRankings"></ol>
+          </section>
+          <section>
+            <h3>MVP 확정</h3>
+            <select id="mvpParticipantSelect"></select>
+            <button class="primary" id="confirmMvpButton" type="button">MVP 확정</button>
+            <p class="form-message" id="mvpMessage"></p>
+          </section>
+        </div>
+      </section>
+
       <section class="panel">
         <div class="panel-heading">
           <h2>참가자 상태</h2>
@@ -75,11 +167,12 @@
                 <th>접속 상태</th>
                 <th>팀</th>
                 <th>점수</th>
+                <th>정답</th>
               </tr>
             </thead>
             <tbody id="participantRows">
               <tr>
-                <td colspan="6" class="empty">참가자 없음</td>
+                <td colspan="7" class="empty">참가자 없음</td>
               </tr>
             </tbody>
           </table>

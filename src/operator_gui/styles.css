@@ -49,7 +49,8 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   margin: 0;
   letter-spacing: 0;
 }
@@ -61,6 +62,10 @@ h1 {
 
 h2 {
   font-size: 18px;
+}
+
+h3 {
+  font-size: 15px;
 }
 
 .connection {
@@ -214,6 +219,43 @@ button:disabled {
   margin-bottom: 18px;
 }
 
+.operation-panel,
+.score-panel,
+.results-panel {
+  margin-bottom: 18px;
+}
+
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 18px;
+}
+
+.status-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0 18px 8px;
+}
+
+.status-list div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.status-list dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.status-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
 .team-form {
   display: grid;
   grid-template-columns: 86px minmax(180px, 1fr) 104px;
@@ -223,6 +265,20 @@ button:disabled {
 }
 
 .team-form label {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.score-form {
+  display: grid;
+  grid-template-columns: 78px minmax(160px, 1fr) 58px 112px 52px minmax(180px, 1.2fr) 104px;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 0;
+}
+
+.score-form label {
   color: var(--muted);
   font-size: 14px;
   font-weight: 700;
@@ -268,6 +324,38 @@ button:disabled {
   border-radius: 999px;
   padding: 0 10px;
   font-size: 12px;
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding: 18px;
+}
+
+.results-grid section {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.results-grid select {
+  width: 100%;
+}
+
+.ranking-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.ranking-list li {
+  line-height: 1.4;
+}
+
+.empty-rank {
+  color: var(--muted);
 }
 
 .access-panel {
@@ -377,8 +465,12 @@ code {
 
 table {
   width: 100%;
-  min-width: 840px;
+  min-width: 900px;
   border-collapse: collapse;
+}
+
+.compact-table table {
+  min-width: 660px;
 }
 
 th,
@@ -442,6 +534,14 @@ tr:last-child td {
   width: 156px;
 }
 
+.score-edit-points {
+  width: 96px;
+}
+
+.score-edit-reason {
+  width: min(260px, 100%);
+}
+
 @media (max-width: 720px) {
   .app-shell {
     width: min(100% - 24px, 1120px);
@@ -463,6 +563,12 @@ tr:last-child td {
   }
 
   .team-form {
+    grid-template-columns: 1fr;
+  }
+
+  .score-form,
+  .results-grid,
+  .status-list div {
     grid-template-columns: 1fr;
   }
 
