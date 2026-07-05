@@ -350,28 +350,28 @@ h3 {
   }
 
   .deck,
-  .slides,
-  .slide {
+  .deck > .slides,
+  .deck > .slides > .slide {
     display: block;
     width: 100%;
     height: auto;
     transform: none !important;
   }
 
-  .slide {
+  .deck > .slides > .slide {
     min-height: 100vh;
     background: var(--app-background);
     box-shadow: none;
     page-break-after: always;
   }
 
-  .slide-shell {
+  .deck > .slides > .slide-shell {
     height: 100vh;
   }
 
-  .controls,
-  .agenda-panel,
-  .progress {
+  .deck > .controls,
+  .deck > .agenda-panel,
+  .deck > .progress {
     display: none;
   }
 }

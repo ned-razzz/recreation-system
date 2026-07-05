@@ -90,4 +90,11 @@ GET /api/presentation/participant-access/qr.png
 scripts/export_recreation_ppt_pdf.sh --output "Recreation Games.pdf"
 ```
 
-기본 출력 파일명은 `recreation_ppt.pdf`다.
+기본 출력 파일명은 `recreation_ppt.pdf`다. PDF 변환 시 슬라이드는 기본적으로 `1920x1080` 화면 기준으로 렌더링한 뒤 16:9 PDF 페이지에 맞춰 축소한다. 실제 발표 화면 기준 해상도를 바꾸려면 다음 옵션을 사용한다.
+
+```bash
+scripts/export_recreation_ppt_pdf.sh \
+  --slide-width-px 1920 \
+  --slide-height-px 1080 \
+  --output "Recreation Games.pdf"
+```

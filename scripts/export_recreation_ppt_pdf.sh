@@ -7,6 +7,8 @@ output_pdf="$repo_root/recreation_ppt.pdf"
 chrome_bin="${CHROME:-}"
 page_width_in="16"
 page_height_in="9"
+slide_width_px="1920"
+slide_height_px="1080"
 keep_temp=0
 
 usage() {
@@ -21,6 +23,8 @@ Options:
       --chrome PATH        Chrome/Chromium executable. Auto-detected by default.
       --page-width-in N    PDF page width in inches. Default: 16
       --page-height-in N   PDF page height in inches. Default: 9
+      --slide-width-px N   Slide viewport width in CSS pixels. Default: 1920
+      --slide-height-px N  Slide viewport height in CSS pixels. Default: 1080
       --keep-temp          Keep generated temporary files for debugging.
   -h, --help               Show this help.
 EOF
@@ -82,6 +86,14 @@ while [[ $# -gt 0 ]]; do
       page_height_in="$2"
       shift 2
       ;;
+    --slide-width-px)
+      slide_width_px="$2"
+      shift 2
+      ;;
+    --slide-height-px)
+      slide_height_px="$2"
+      shift 2
+      ;;
     --keep-temp)
       keep_temp=1
       shift
@@ -124,7 +136,7 @@ trap cleanup EXIT
 print_html="$temp_dir/print.html"
 slide_count_file="$temp_dir/slide_count"
 
-python3 - "$ppt_dir" "$print_html" "$slide_count_file" "$page_width_in" "$page_height_in" <<'PY'
+python3 - "$ppt_dir" "$print_html" "$slide_count_file" "$page_width_in" "$page_height_in" "$slide_width_px" "$slide_height_px" <<'PY'
 from __future__ import annotations
 
 import html
@@ -138,9 +150,16 @@ print_html = Path(sys.argv[2])
 slide_count_file = Path(sys.argv[3])
 page_width_in = float(sys.argv[4])
 page_height_in = float(sys.argv[5])
+slide_width_px = float(sys.argv[6])
+slide_height_px = float(sys.argv[7])
 
-if page_width_in <= 0 or page_height_in <= 0:
-    raise SystemExit("error: page width and height must be positive numbers")
+if page_width_in <= 0 or page_height_in <= 0 or slide_width_px <= 0 or slide_height_px <= 0:
+    raise SystemExit("error: page and slide dimensions must be positive numbers")
+
+css_px_per_in = 96
+page_width_px = page_width_in * css_px_per_in
+page_height_px = page_height_in * css_px_per_in
+stage_scale = min(page_width_px / slide_width_px, page_height_px / slide_height_px)
 
 manifest = ppt_dir / "scripts" / "presentation.js"
 source = manifest.read_text(encoding="utf-8")
@@ -169,7 +188,9 @@ for number, (title, file_uri) in enumerate(slides, start=1):
     escaped_uri = html.escape(file_uri, quote=True)
     pages.append(
         f'''  <section class="pdf-page" aria-label="{escaped_title}">
-    <iframe class="pdf-frame" title="{number:02d}. {escaped_title}" src="{escaped_uri}"></iframe>
+    <div class="pdf-stage">
+      <iframe class="pdf-frame" title="{number:02d}. {escaped_title}" src="{escaped_uri}"></iframe>
+    </div>
   </section>'''
     )
 
@@ -202,10 +223,12 @@ print_html.write_text(
     }}
 
     .pdf-page {{
-      width: {page_width_in:g}in;
-      height: {page_height_in:g}in;
+      width: {page_width_px:g}px;
+      height: {page_height_px:g}px;
       margin: 0;
       padding: 0;
+      display: grid;
+      place-items: center;
       overflow: hidden;
       background: #ffffff;
       break-after: page;
@@ -215,6 +238,13 @@ print_html.write_text(
     .pdf-page:last-child {{
       break-after: auto;
       page-break-after: auto;
+    }}
+
+    .pdf-stage {{
+      width: {slide_width_px:g}px;
+      height: {slide_height_px:g}px;
+      transform: scale({stage_scale:g});
+      transform-origin: center center;
     }}
 
     .pdf-frame {{
@@ -238,6 +268,7 @@ PY
 
 "$chrome" \
   --headless=new \
+  --window-size="$slide_width_px,$slide_height_px" \
   --disable-gpu \
   --no-sandbox \
   --allow-file-access-from-files \
