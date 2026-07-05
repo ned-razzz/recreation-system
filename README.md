@@ -32,6 +32,7 @@ cd src/recreation_service
 ```
 
 - 운영자 화면: `http://127.0.0.1:8000/operator`
+- 참가자 접속 안내: `http://127.0.0.1:8000/connect`
 - 참가자 화면: `http://127.0.0.1:8000/user`
 
 ## 같은 Wi-Fi 스마트폰 접속
@@ -44,8 +45,8 @@ cd src/recreation_service
 ```
 
 1. PC와 스마트폰을 같은 Wi-Fi에 연결한다.
-2. PC에서 `http://127.0.0.1:8000/operator`를 연다.
-3. 운영자 화면의 `참가자 접속` 영역에 표시된 주소 또는 QR 코드로 스마트폰에서 접속한다.
+2. PC에서 `http://127.0.0.1:8000/connect`를 연다.
+3. `참가자 접속` 화면에 표시된 주소 또는 QR 코드로 스마트폰에서 접속한다.
 4. 스마트폰에서 닉네임을 입력하면 운영자 화면의 참가자 목록에 바로 표시된다.
 
 접속이 안 되면 다음을 확인한다.
@@ -54,3 +55,29 @@ cd src/recreation_service
 - 공유기의 AP isolation 또는 client isolation 설정이 꺼져 있는지 확인한다.
 - PC 방화벽에서 TCP `8000` 포트가 허용되어 있는지 확인한다.
 - `Address already in use`가 나오면 이미 `8000` 포트를 쓰는 서버를 종료하거나 `--port 8001`처럼 다른 포트를 사용한다.
+
+## 외부 발표 PPT 연동 API
+
+발표 PPT는 참가자 접속 주소와 QR 이미지를 HTTP로 조회할 수 있다.
+조회 API는 외부 발표 화면에서 호출할 수 있도록 `GET` 요청에 대해 CORS를 허용한다.
+
+```text
+GET /api/presentation/participant-access
+```
+
+응답 예시:
+
+```json
+{
+  "type": "participant_access",
+  "participant_url": "http://192.168.0.36:8000/user",
+  "qr_code_url": "http://127.0.0.1:8000/api/presentation/participant-access/qr.png",
+  "connect_page_url": "http://127.0.0.1:8000/connect"
+}
+```
+
+QR 이미지를 바로 첨부해야 하는 경우 다음 PNG URL을 사용한다.
+
+```text
+GET /api/presentation/participant-access/qr.png
+```

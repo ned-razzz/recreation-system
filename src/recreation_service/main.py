@@ -19,6 +19,7 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -85,7 +86,69 @@ def is_lan_reachable_host(host: str | None) -> bool:
     except ValueError:
         return host not in {"localhost"}
 
-    return address.version == 4 and not address.is_loopback and address != ipaddress.ip_address("0.0.0.0")
+    return (
+        address.version == 4
+        and not address.is_loopback
+        and address != ipaddress.ip_address("0.0.0.0")
+    )
+
+
+def build_access_info(request: Request) -> dict[str, Any]:
+    scheme = request.url.scheme
+    request_host = request.url.hostname or "127.0.0.1"
+    request_port = request.url.port
+    request_user_url = build_url(scheme, request_host, request_port, "/user")
+
+    lan_user_urls = [
+        build_url(scheme, address, request_port, "/user")
+        for address in get_lan_ipv4_addresses()
+    ]
+    recommended_user_url = (
+        request_user_url
+        if is_lan_reachable_host(request_host)
+        else lan_user_urls[0]
+        if lan_user_urls
+        else request_user_url
+    )
+
+    return {
+        "recommended_user_url": recommended_user_url,
+        "request_user_url": request_user_url,
+        "lan_user_urls": lan_user_urls,
+        "server_host": request_host,
+        "server_port": request_port,
+        "bind_host_required": "0.0.0.0",
+    }
+
+
+def build_presentation_access_info(request: Request) -> dict[str, Any]:
+    access_info = build_access_info(request)
+    scheme = request.url.scheme
+    request_host = request.url.hostname or "127.0.0.1"
+    request_port = request.url.port
+
+    return {
+        "type": "participant_access",
+        "participant_url": access_info["recommended_user_url"],
+        "qr_code_url": build_url(
+            scheme,
+            request_host,
+            request_port,
+            "/api/presentation/participant-access/qr.png",
+        ),
+        "connect_page_url": build_url(scheme, request_host, request_port, "/connect"),
+    }
+
+
+def build_qr_png_response(url: str) -> Response:
+    qr_image = qrcode.make(url)
+    buffer = io.BytesIO()
+    qr_image.save(buffer, format="PNG")
+    return Response(
+        content=buffer.getvalue(),
+        media_type="image/png",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 class RecreationState:
@@ -240,6 +303,12 @@ class ConnectionManager:
 
 
 app = FastAPI(title="Recreation System")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
 state = RecreationState()
 connections = ConnectionManager()
 
@@ -264,6 +333,11 @@ async def operator_gui() -> FileResponse:
     return FileResponse(OPERATOR_GUI_DIR / "index.html")
 
 
+@app.get("/connect")
+async def connect_gui() -> FileResponse:
+    return FileResponse(OPERATOR_GUI_DIR / "connect.html")
+
+
 @app.get("/api/state")
 async def get_state() -> dict[str, Any]:
     return await state.snapshot()
@@ -271,31 +345,18 @@ async def get_state() -> dict[str, Any]:
 
 @app.get("/api/access-info")
 async def get_access_info(request: Request) -> dict[str, Any]:
-    scheme = request.url.scheme
-    request_host = request.url.hostname or "127.0.0.1"
-    request_port = request.url.port
-    request_user_url = build_url(scheme, request_host, request_port, "/user")
+    return build_access_info(request)
 
-    lan_user_urls = [
-        build_url(scheme, address, request_port, "/user")
-        for address in get_lan_ipv4_addresses()
-    ]
-    recommended_user_url = (
-        request_user_url
-        if is_lan_reachable_host(request_host)
-        else lan_user_urls[0]
-        if lan_user_urls
-        else request_user_url
-    )
 
-    return {
-        "recommended_user_url": recommended_user_url,
-        "request_user_url": request_user_url,
-        "lan_user_urls": lan_user_urls,
-        "server_host": request_host,
-        "server_port": request_port,
-        "bind_host_required": "0.0.0.0",
-    }
+@app.get("/api/presentation/participant-access")
+async def get_presentation_participant_access(request: Request) -> dict[str, Any]:
+    return build_presentation_access_info(request)
+
+
+@app.get("/api/presentation/participant-access/qr.png")
+async def get_presentation_participant_access_qr(request: Request) -> Response:
+    access_info = build_presentation_access_info(request)
+    return build_qr_png_response(access_info["participant_url"])
 
 
 @app.get("/api/qr")
@@ -304,14 +365,7 @@ async def get_qr(url: str = Query(..., min_length=1, max_length=2048)) -> Respon
     if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
         raise HTTPException(status_code=400, detail="invalid_qr_url")
 
-    qr_image = qrcode.make(url)
-    buffer = io.BytesIO()
-    qr_image.save(buffer, format="PNG")
-    return Response(
-        content=buffer.getvalue(),
-        media_type="image/png",
-        headers={"Cache-Control": "no-store"},
-    )
+    return build_qr_png_response(url)
 
 
 @app.post("/api/participants/join")

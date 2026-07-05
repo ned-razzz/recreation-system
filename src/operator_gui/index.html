@@ -34,24 +34,9 @@
       <section class="toolbar" aria-label="세션 조작">
         <button class="primary" id="startSessionButton" type="button">세션 시작</button>
         <button class="danger" id="endSessionButton" type="button">세션 종료</button>
-      </section>
-
-      <section class="panel access-panel">
-        <div class="panel-heading">
-          <h2>참가자 접속</h2>
-          <span id="accessState">주소 확인 중</span>
-        </div>
-        <div class="access-content">
-          <div class="qr-frame">
-            <img id="participantQr" alt="참가자 접속 QR 코드" hidden />
-          </div>
-          <div class="access-details">
-            <span class="field-label">접속 주소</span>
-            <a id="participantUrl" class="participant-url" href="/user">-</a>
-            <button class="secondary" id="copyUrlButton" type="button">주소 복사</button>
-            <div class="candidate-list" id="candidateUrls"></div>
-          </div>
-        </div>
+        <a class="button-link secondary" href="/connect" target="_blank" rel="noreferrer">
+          참가자 접속 안내
+        </a>
       </section>
 
       <section class="panel">
