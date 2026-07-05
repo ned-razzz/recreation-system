@@ -20,6 +20,14 @@
   padding: clamp(24px, 2.5vw, 42px);
 }
 
+.brand-description {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: clamp(26px, 3vw, 48px);
+}
+
 .slide-label {
   color: var(--secondary);
   font-size: var(--type-content-title);
@@ -28,9 +36,126 @@
   word-break: keep-all;
 }
 
+.brand-rules {
+  display: grid;
+  grid-template-columns: minmax(360px, .48fr) minmax(0, 1fr);
+  gap: clamp(28px, 3.5vw, 64px);
+  align-items: center;
+  width: 100%;
+}
+
+.brand-example {
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  padding: clamp(24px, 3vw, 44px);
+  border-radius: var(--radius-card);
+  background: white;
+  box-shadow: var(--shadow-card);
+}
+
+.logo-mask {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1000 / 332;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  background: white;
+}
+
+.logo-base,
+.logo-reveal img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.logo-base {
+  filter: brightness(.3) saturate(.35);
+}
+
+.logo-mask::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0) 0,
+      rgba(255, 255, 255, 0) 10px,
+      rgba(255, 255, 255, .22) 10px,
+      rgba(255, 255, 255, .22) 16px
+    ),
+    rgba(0, 0, 0, .28);
+}
+
+.logo-reveal {
+  position: absolute;
+  left: 38%;
+  top: 22%;
+  width: 30%;
+  height: 56%;
+  overflow: hidden;
+  border: 4px solid var(--primary);
+  border-radius: 6px;
+  background: white;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, .08), var(--shadow-ui);
+  z-index: 1;
+}
+
+.logo-reveal img {
+  position: absolute;
+  left: calc(-38% / .3);
+  top: calc(-22% / .56);
+  width: calc(100% / .3);
+  max-width: none;
+}
+
+.rule-list {
+  display: grid;
+  gap: clamp(18px, 2.1vw, 30px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: clamp(16px, 1.8vw, 28px);
+  align-items: center;
+  color: var(--text);
+}
+
+.rule-number {
+  width: clamp(54px, 4.5vw, 72px);
+  height: clamp(54px, 4.5vw, 72px);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-tint);
+  color: var(--secondary);
+  font-size: clamp(24px, 2vw, 34px);
+  font-weight: 900;
+}
+
+.rule-text {
+  font-size: clamp(28px, 2.5vw, 44px);
+  font-weight: 800;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
 @media (max-width: 900px) {
   .blank-panel {
     min-height: 420px;
+  }
+
+  .brand-rules {
+    grid-template-columns: 1fr;
   }
 }
   </style>
@@ -41,7 +166,35 @@
       <h2>브랜드 맞추기</h2>
     </div>
     <div class="content">
-      <div class="blank-panel"><div class="slide-label">게임 설명</div></div>
+      <div class="blank-panel">
+        <div class="brand-description">
+          <div class="slide-label">게임 설명</div>
+          <div class="brand-rules">
+            <div class="brand-example">
+              <div class="logo-mask" aria-label="로고 일부분만 공개된 삼성 로고 예시">
+                <img class="logo-base" src="../assets/brand_logo_game/example_samsung.png" alt="">
+                <div class="logo-reveal" aria-hidden="true">
+                  <img src="../assets/brand_logo_game/example_samsung.png" alt="">
+                </div>
+              </div>
+            </div>
+            <ol class="rule-list">
+              <li>
+                <span class="rule-number">01</span>
+                <span class="rule-text">특정 브랜드의 로고 일부분을 제시합니다.</span>
+              </li>
+              <li>
+                <span class="rule-number">02</span>
+                <span class="rule-text">이름을 먼저 외친 분에게 정답 기회를 줍니다.</span>
+              </li>
+              <li>
+                <span class="rule-number">03</span>
+                <span class="rule-text">사회자가 확대된 사진이나 실루엣을 제시합니다.</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </body>

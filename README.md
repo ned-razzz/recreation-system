@@ -81,3 +81,13 @@ QR 이미지를 바로 첨부해야 하는 경우 다음 PNG URL을 사용한다
 ```text
 GET /api/presentation/participant-access/qr.png
 ```
+
+## 발표 PPT PDF 변환
+
+`recreation_ppt` HTML 슬라이드는 로컬 Chrome/Chromium을 사용해 16:9 PDF로 변환할 수 있다.
+
+```bash
+scripts/export_recreation_ppt_pdf.sh --output "Recreation Games.pdf"
+```
+
+기본 출력 파일명은 `recreation_ppt.pdf`다.

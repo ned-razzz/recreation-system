@@ -45,11 +45,6 @@ const slideSources = [
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-practice.html",
-    title: "브랜드 맞추기 연습 문제",
-    type: "content"
-  },
-  {
     src: "./slides/04-01-quiz-brand-question-01.html",
     title: "브랜드 맞추기 문제 1",
     type: "content"
@@ -57,6 +52,76 @@ const slideSources = [
   {
     src: "./slides/04-01-quiz-brand-answer-01.html",
     title: "브랜드 맞추기 정답 1",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-question-02.html",
+    title: "브랜드 맞추기 문제 2",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-answer-02.html",
+    title: "브랜드 맞추기 정답 2",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-question-03.html",
+    title: "브랜드 맞추기 문제 3",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-answer-03.html",
+    title: "브랜드 맞추기 정답 3",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-question-04.html",
+    title: "브랜드 맞추기 문제 4",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-answer-04.html",
+    title: "브랜드 맞추기 정답 4",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-question-05.html",
+    title: "브랜드 맞추기 문제 5",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-answer-05.html",
+    title: "브랜드 맞추기 정답 5",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-question-06.html",
+    title: "브랜드 맞추기 문제 6",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-answer-06.html",
+    title: "브랜드 맞추기 정답 6",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-question-07.html",
+    title: "브랜드 맞추기 문제 7",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-answer-07.html",
+    title: "브랜드 맞추기 정답 7",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-question-08.html",
+    title: "브랜드 맞추기 문제 8",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-answer-08.html",
+    title: "브랜드 맞추기 정답 8",
     type: "content"
   },
   {
@@ -289,11 +354,15 @@ function createAgendaButton(label, slideIndex, level) {
   return button;
 }
 
+function isAgendaSubSlide(slide) {
+  if (slide.dataset.type !== "content") return false;
+  return !/(설명|연습 문제|문제 \d+|정답 \d+)/.test(getSlideTitle(slide));
+}
+
 function buildAgenda() {
   agendaList.replaceChildren();
 
   let currentGroup = null;
-  const seenSubTitles = new Set();
 
   slides.forEach((slide, slideIndex) => {
     const type = slide.dataset.type;
@@ -312,9 +381,9 @@ function buildAgenda() {
       return;
     }
 
+    if (!isAgendaSubSlide(slide)) return;
+
     const subTitle = getSlideTitle(slide);
-    if (seenSubTitles.has(subTitle)) return;
-    seenSubTitles.add(subTitle);
     currentGroup.appendChild(createAgendaButton(subTitle, slideIndex, "sub"));
   });
 
