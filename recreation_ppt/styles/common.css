@@ -138,6 +138,10 @@ h3 {
   pointer-events: none;
 }
 
+.slide-frame-editable {
+  pointer-events: auto;
+}
+
 .header {
   display: grid;
   gap: 6px;

@@ -290,6 +290,9 @@ function renderSlides() {
 
     const frame = document.createElement("iframe");
     frame.className = "slide-frame";
+    if (/04-01-quiz-brand-answer-\d+\.html$/.test(slideSource.src)) {
+      frame.classList.add("slide-frame-editable");
+    }
     frame.title = slideSource.title;
     frame.loading = slideIndex === 0 ? "eager" : "lazy";
     frame.setAttribute("scrolling", "no");
