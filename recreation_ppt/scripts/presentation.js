@@ -234,6 +234,7 @@ const agendaToggle = document.getElementById("agendaToggle");
 const agendaPanel = document.getElementById("agendaPanel");
 const agendaClose = document.getElementById("agendaClose");
 const agendaList = document.getElementById("agendaList");
+const configuredApiBase = new URLSearchParams(window.location.search).get("apiBase");
 
 let slides = [];
 let index = 0;
@@ -245,6 +246,12 @@ const boundFrameWindows = new WeakSet();
 
 function isEditableBrandAnswerSlide(src) {
   return /04-01-quiz-brand-answer-\d+\.html$/.test(src);
+}
+
+function slideFrameSrc(src) {
+  if (!configuredApiBase) return src;
+  const separator = src.includes("?") ? "&" : "?";
+  return `${src}${separator}apiBase=${encodeURIComponent(configuredApiBase)}`;
 }
 
 function renderSlides() {
@@ -271,7 +278,7 @@ function renderSlides() {
         bindFrameControls(frame);
       }
     });
-    frame.src = slideSource.src;
+    frame.src = slideFrameSrc(slideSource.src);
 
     slide.appendChild(frame);
     slidesContainer.appendChild(slide);

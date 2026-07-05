@@ -1,6 +1,7 @@
 const joinPanel = document.querySelector("#joinPanel");
 const joinForm = document.querySelector("#joinForm");
 const nicknameInput = document.querySelector("#nicknameInput");
+const realNameInput = document.querySelector("#realNameInput");
 const joinButton = document.querySelector("#joinButton");
 const formMessage = document.querySelector("#formMessage");
 const socketState = document.querySelector("#socketState");
@@ -9,13 +10,16 @@ const nicknameStatus = document.querySelector("#nicknameStatus");
 const participantStatus = document.querySelector("#participantStatus");
 const participantId = document.querySelector("#participantId");
 const participantNickname = document.querySelector("#participantNickname");
+const participantRealName = document.querySelector("#participantRealName");
 const participantTeam = document.querySelector("#participantTeam");
 
 const participantIdKey = "recreation.participant_id";
 const nicknameKey = "recreation.nickname";
+const realNameKey = "recreation.real_name";
 
 let currentParticipantId = window.localStorage.getItem(participantIdKey);
 let currentNickname = window.localStorage.getItem(nicknameKey);
+let currentRealName = window.localStorage.getItem(realNameKey);
 let socket;
 let reconnectTimer;
 let pingTimer;
@@ -57,6 +61,7 @@ function renderState(snapshot) {
   sessionStatus.textContent = sessionLabels[session.status] || session.status;
   joinButton.disabled = session.status === "ended";
   nicknameInput.disabled = Boolean(participant) || session.status === "ended";
+  realNameInput.disabled = Boolean(participant) || session.status === "ended";
   joinPanel.hidden = Boolean(participant);
 
   if (!participant) {
@@ -65,18 +70,22 @@ function renderState(snapshot) {
       session.status === "ended" ? "세션 종료" : "미접속";
     participantId.textContent = currentParticipantId || "-";
     participantNickname.textContent = currentNickname || "-";
+    participantRealName.textContent = currentRealName || "-";
     participantTeam.textContent = "미배정";
     return;
   }
 
   currentNickname = participant.nickname;
+  currentRealName = participant.real_name || "";
   window.localStorage.setItem(nicknameKey, participant.nickname);
+  window.localStorage.setItem(realNameKey, currentRealName);
 
   nicknameStatus.textContent = participant.nickname;
   participantStatus.textContent =
     connectionLabels[participant.connection_status] || participant.connection_status;
   participantId.textContent = participant.participant_id;
   participantNickname.textContent = participant.nickname;
+  participantRealName.textContent = currentRealName || "-";
   participantTeam.textContent = participant.team || "미배정";
 }
 
@@ -90,7 +99,7 @@ async function fetchSnapshot() {
   return snapshot;
 }
 
-async function joinParticipant(nickname, participantIdToRestore) {
+async function joinParticipant(nickname, realName, participantIdToRestore) {
   joinButton.disabled = true;
   setFormMessage("");
 
@@ -99,6 +108,7 @@ async function joinParticipant(nickname, participantIdToRestore) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       nickname,
+      real_name: realName,
       participant_id: participantIdToRestore || null,
     }),
   });
@@ -111,8 +121,10 @@ async function joinParticipant(nickname, participantIdToRestore) {
   const payload = await response.json();
   currentParticipantId = payload.participant.participant_id;
   currentNickname = payload.participant.nickname;
+  currentRealName = payload.participant.real_name;
   window.localStorage.setItem(participantIdKey, currentParticipantId);
   window.localStorage.setItem(nicknameKey, currentNickname);
+  window.localStorage.setItem(realNameKey, currentRealName);
   renderState(payload.state);
   connectParticipantSocket();
 }
@@ -154,13 +166,18 @@ function connectParticipantSocket() {
 joinForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const nickname = nicknameInput.value.trim();
+  const realName = realNameInput.value.trim();
   if (!nickname) {
     setFormMessage("닉네임을 입력하세요.", true);
     return;
   }
+  if (!realName) {
+    setFormMessage("실명을 입력하세요.", true);
+    return;
+  }
 
   try {
-    await joinParticipant(nickname, currentParticipantId);
+    await joinParticipant(nickname, realName, currentParticipantId);
   } catch (error) {
     joinButton.disabled = false;
     const message =
@@ -175,12 +192,15 @@ async function boot() {
   if (currentNickname) {
     nicknameInput.value = currentNickname;
   }
+  if (currentRealName) {
+    realNameInput.value = currentRealName;
+  }
 
   await fetchSnapshot().catch(() => setSocketState("조회 실패", "is-closed"));
 
-  if (currentParticipantId && currentNickname) {
+  if (currentParticipantId && currentNickname && currentRealName) {
     try {
-      await joinParticipant(currentNickname, currentParticipantId);
+      await joinParticipant(currentNickname, currentRealName, currentParticipantId);
     } catch (error) {
       connectParticipantSocket();
     }

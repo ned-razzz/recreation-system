@@ -32,6 +32,7 @@ OPERATOR_GUI_DIR = SRC_DIR / "operator_gui"
 
 class JoinRequest(BaseModel):
     nickname: str
+    real_name: str
     participant_id: str | None = None
 
 
@@ -166,11 +167,14 @@ class RecreationState:
             return self._snapshot_unlocked()
 
     async def join_participant(
-        self, nickname: str, participant_id: str | None
+        self, nickname: str, real_name: str, participant_id: str | None
     ) -> tuple[dict[str, Any], bool, dict[str, Any]]:
         normalized_nickname = nickname.strip()
+        normalized_real_name = real_name.strip()
         if not normalized_nickname:
             raise HTTPException(status_code=400, detail="nickname_required")
+        if not normalized_real_name:
+            raise HTTPException(status_code=400, detail="real_name_required")
 
         async with self._lock:
             if self._session["status"] == "ended":
@@ -179,6 +183,8 @@ class RecreationState:
             restored = bool(participant_id and participant_id in self._participants)
             if restored:
                 participant = self._participants[participant_id or ""]
+                participant["nickname"] = normalized_nickname
+                participant["real_name"] = normalized_real_name
                 participant["connection_status"] = "connected"
                 participant["last_seen_at"] = self._now()
             else:
@@ -186,6 +192,7 @@ class RecreationState:
                 participant = {
                     "participant_id": participant_id,
                     "nickname": normalized_nickname,
+                    "real_name": normalized_real_name,
                     "connection_status": "connected",
                     "joined_at": self._now(),
                     "last_seen_at": self._now(),
@@ -371,7 +378,7 @@ async def get_qr(url: str = Query(..., min_length=1, max_length=2048)) -> Respon
 @app.post("/api/participants/join")
 async def join_participant(payload: JoinRequest) -> dict[str, Any]:
     participant, restored, snapshot = await state.join_participant(
-        payload.nickname, payload.participant_id
+        payload.nickname, payload.real_name, payload.participant_id
     )
     await connections.broadcast_state(snapshot)
     return {

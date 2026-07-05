@@ -18,16 +18,29 @@
 
       <section class="join-panel" id="joinPanel">
         <form id="joinForm">
-          <label for="nicknameInput">닉네임</label>
-          <div class="join-row">
-            <input
-              id="nicknameInput"
-              name="nickname"
-              type="text"
-              autocomplete="nickname"
-              maxlength="24"
-              required
-            />
+          <div class="join-fields">
+            <label for="nicknameInput">
+              닉네임
+              <input
+                id="nicknameInput"
+                name="nickname"
+                type="text"
+                autocomplete="nickname"
+                maxlength="24"
+                required
+              />
+            </label>
+            <label for="realNameInput">
+              실명
+              <input
+                id="realNameInput"
+                name="real_name"
+                type="text"
+                autocomplete="name"
+                maxlength="24"
+                required
+              />
+            </label>
             <button id="joinButton" type="submit">접속</button>
           </div>
           <p class="form-message" id="formMessage"></p>
@@ -59,6 +72,10 @@
           <div>
             <dt>닉네임</dt>
             <dd id="participantNickname">-</dd>
+          </div>
+          <div>
+            <dt>실명</dt>
+            <dd id="participantRealName">-</dd>
           </div>
           <div>
             <dt>팀</dt>

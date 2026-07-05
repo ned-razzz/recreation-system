@@ -64,7 +64,7 @@ function renderState(snapshot) {
   endSessionButton.disabled = session.status !== "active";
 
   if (!participants.length) {
-    participantRows.innerHTML = '<tr><td colspan="5" class="empty">참가자 없음</td></tr>';
+    participantRows.innerHTML = '<tr><td colspan="6" class="empty">참가자 없음</td></tr>';
     return;
   }
 
@@ -76,6 +76,7 @@ function renderState(snapshot) {
         <tr>
           <td>${escapeHtml(participant.participant_id)}</td>
           <td>${escapeHtml(participant.nickname)}</td>
+          <td>${escapeHtml(participant.real_name || "-")}</td>
           <td><span class="badge ${escapeHtml(status)}">${escapeHtml(statusLabel)}</span></td>
           <td>${escapeHtml(participant.team || "미배정")}</td>
           <td>${escapeHtml(participant.score ?? 0)}</td>
