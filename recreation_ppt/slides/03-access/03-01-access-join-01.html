@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>참여자 접속 방법</title>
+  <link rel="stylesheet" href="../../styles/common.css">
+  <style>
+.content {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, .4fr);
+  align-items: stretch;
+  gap: clamp(12px, 1.5vw, 24px);
+  padding: clamp(14px, 1.7vw, 22px);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+.access-layout {
+  min-height: 0;
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: clamp(10px, 1.1vw, 14px);
+  overflow: hidden;
+}
+
+.access-card,
+.guide-card,
+.phone-card {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: #ffffff;
+  box-shadow: var(--shadow-card);
+}
+
+.access-card {
+  display: grid;
+  grid-template-columns: clamp(168px, 16vw, 224px) minmax(0, 1fr);
+  gap: clamp(14px, 1.7vw, 24px);
+  align-items: center;
+  padding: clamp(12px, 1.25vw, 18px);
+  overflow: hidden;
+}
+
+.qr-box {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-soft);
+}
+
+.qr-box img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+
+.qr-placeholder {
+  color: var(--muted-text);
+  font-size: clamp(17px, 1.2vw, 22px);
+  font-weight: 800;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.access-info {
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  gap: clamp(8px, .9vw, 12px);
+}
+
+.access-label,
+.step-label {
+  color: var(--primary);
+  font-size: clamp(17px, 1.2vw, 22px);
+  font-weight: 900;
+  line-height: 1.12;
+}
+
+.participant-url {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  color: var(--secondary);
+  font-size: clamp(23px, 2vw, 34px);
+  font-weight: 900;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.access-status {
+  color: var(--muted-text);
+  font-size: clamp(16px, 1.15vw, 21px);
+  font-weight: 800;
+  line-height: 1.28;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.guide-card {
+  min-height: 0;
+  padding: clamp(12px, 1.25vw, 18px);
+  overflow: hidden;
+}
+
+.step-list {
+  height: 100%;
+  display: grid;
+  align-content: space-between;
+  gap: clamp(8px, 1vw, 14px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-list li {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: clamp(44px, 3.7vw, 58px) minmax(0, 1fr);
+  gap: clamp(12px, 1.4vw, 20px);
+  align-items: center;
+}
+
+.step-number {
+  display: grid;
+  width: clamp(40px, 3.4vw, 52px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: #ffffff;
+  font-size: clamp(20px, 1.7vw, 27px);
+  font-weight: 900;
+}
+
+.step-copy {
+  min-width: 0;
+  display: grid;
+  gap: clamp(3px, .35vw, 6px);
+}
+
+.step-copy p {
+  color: var(--text);
+  overflow-wrap: anywhere;
+  font-size: clamp(21px, 1.8vw, 30px);
+  font-weight: 900;
+  line-height: 1.18;
+  word-break: keep-all;
+}
+
+.step-copy span {
+  color: var(--muted-text);
+  font-size: clamp(14px, 1vw, 18px);
+  line-height: 1.2;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.phone-card {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: clamp(8px, 1vw, 14px);
+  padding: clamp(12px, 1.25vw, 18px);
+  overflow: hidden;
+}
+
+.phone-card h3 {
+  color: var(--secondary);
+  font-size: clamp(24px, 1.8vw, 32px);
+  line-height: 1.16;
+  margin-bottom: clamp(5px, .55vw, 8px);
+}
+
+.phone-wrap {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.phone-placeholder {
+  width: min(100%, clamp(156px, 14vw, 220px));
+  max-width: min(100%, 220px);
+  aspect-ratio: 9 / 16.8;
+  border: clamp(8px, .85vw, 12px) solid #1f2a44;
+  border-radius: clamp(26px, 2.6vw, 38px);
+  background: #ffffff;
+  box-shadow: 0 18px 36px rgba(23, 32, 51, 0.16);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.phone-screen {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  padding: clamp(14px, 1.2vw, 18px);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, white);
+  border-radius: clamp(18px, 2vw, 28px);
+  background: linear-gradient(180deg, #ffffff, var(--surface-soft));
+}
+
+.phone-screen::before {
+  content: "참여 완료";
+  color: var(--secondary);
+  font-size: clamp(17px, 1.15vw, 21px);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.phone-screen::after {
+  content: "대기 중";
+  width: 100%;
+  align-self: end;
+  border-radius: 999px;
+  padding: 9px 0;
+  background: var(--secondary);
+  color: #ffffff;
+  font-size: clamp(14px, .95vw, 17px);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+}
+
+.phone-screen-mark {
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  width: clamp(58px, 5.2vw, 76px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 12%, white);
+  color: var(--primary);
+  font-size: clamp(34px, 3vw, 46px);
+  font-weight: 900;
+}
+
+@media (max-width: 1100px) {
+  .content {
+    grid-template-columns: minmax(0, 1fr) minmax(210px, .36fr);
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .access-card,
+  .guide-card,
+  .phone-card {
+    padding: 10px;
+  }
+
+  .access-card {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
+
+  .participant-url {
+    font-size: clamp(21px, 2.4vw, 27px);
+  }
+
+  .access-status {
+    font-size: clamp(14px, 1.45vw, 17px);
+    line-height: 1.22;
+  }
+
+  .step-list {
+    gap: 6px;
+  }
+
+  .step-list li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .step-number {
+    width: 40px;
+    font-size: 20px;
+  }
+
+  .step-copy p {
+    font-size: clamp(19px, 2.15vw, 23px);
+    line-height: 1.12;
+  }
+
+  .step-copy span {
+    font-size: clamp(13px, 1.4vw, 16px);
+    line-height: 1.08;
+  }
+
+  .phone-card h3 {
+    font-size: clamp(21px, 2.25vw, 25px);
+  }
+
+  .phone-placeholder {
+    width: min(100%, 166px);
+  }
+}
+
+@media (max-width: 900px) {
+  .content,
+  .access-card {
+    grid-template-columns: 1fr;
+  }
+
+  .content {
+    overflow: hidden;
+  }
+
+  .participant-url {
+    font-size: clamp(20px, 5.6vw, 28px);
+  }
+
+  .step-copy p {
+    font-size: clamp(19px, 5vw, 26px);
+  }
+
+  .phone-placeholder {
+    width: min(100%, clamp(136px, 28vw, 174px));
+    max-width: min(100%, 174px);
+  }
+}
+  </style>
+</head>
+<body>
+  <section class="slide" data-kicker="Content">
+    <div class="header">
+      <h2>참여자 접속 방법</h2>
+    </div>
+    <div class="content">
+      <div class="access-layout">
+        <section class="access-card" aria-label="참가자 접속 QR 코드와 URL">
+          <div class="qr-box">
+            <img id="participantQr" alt="참가자 접속 QR 코드" hidden>
+            <div class="qr-placeholder" id="qrPlaceholder">QR 코드 준비 중</div>
+          </div>
+          <div class="access-info">
+            <span class="access-label">참가자 접속 주소</span>
+            <a class="participant-url" id="participantUrl" href="#" target="_blank" rel="noreferrer">주소 확인 중</a>
+            <p class="access-status" id="accessStatus">참가자 접속 정보를 불러오고 있습니다.</p>
+          </div>
+        </section>
+
+        <section class="guide-card" aria-label="참가자 접속 절차">
+          <ol class="step-list">
+            <li>
+              <span class="step-number">1</span>
+              <div class="step-copy">
+                <span class="step-label">same Wi-Fi</span>
+                <p>스마트폰을 발표 PC와 같은 Wi-Fi에 연결합니다.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-number">2</span>
+              <div class="step-copy">
+                <span class="step-label">QR or URL</span>
+                <p>카메라로 QR 코드를 읽거나 브라우저에서 주소로 접속합니다.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-number">3</span>
+              <div class="step-copy">
+                <span class="step-label">join</span>
+                <p>브라우저 창이 뜨면 닉네임과 실명을 입력하고 접속 버튼을 누릅니다.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </div>
+
+      <section class="phone-card" aria-label="접속 완료 예시">
+        <div>
+          <h3>접속 완료 확인</h3>
+          <p class="access-status">PPT 화면에서 제공하는 이미지와 같이 뜨면 잘 접속된 것입니다.</p>
+        </div>
+        <div class="phone-wrap">
+          <div class="phone-placeholder" aria-label="스마트폰 화면 예시 이미지 영역">
+            <div class="phone-screen">
+              <div class="phone-screen-mark">✓</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <script>
+const participantQr = document.querySelector("#participantQr");
+const qrPlaceholder = document.querySelector("#qrPlaceholder");
+const participantUrl = document.querySelector("#participantUrl");
+const accessStatus = document.querySelector("#accessStatus");
+
+function getApiBase() {
+  const params = new URLSearchParams(window.location.search);
+  const configuredApiBase = params.get("apiBase");
+  if (configuredApiBase) {
+    return configuredApiBase.replace(/\/$/, "");
+  }
+  if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+    return window.location.origin;
+  }
+  return "http://127.0.0.1:8000";
+}
+
+async function loadParticipantAccess() {
+  const response = await fetch(`${getApiBase()}/api/presentation/participant-access`);
+  if (!response.ok) {
+    throw new Error("participant_access_failed");
+  }
+
+  const accessInfo = await response.json();
+  participantUrl.textContent = accessInfo.participant_url;
+  participantUrl.href = accessInfo.participant_url;
+  participantQr.src = accessInfo.qr_code_url;
+  participantQr.hidden = false;
+  qrPlaceholder.hidden = true;
+  accessStatus.textContent = "QR 코드나 주소 중 편한 방법으로 접속하세요.";
+}
+
+loadParticipantAccess().catch(() => {
+  participantUrl.textContent = "서비스 실행 후 주소가 표시됩니다.";
+  participantUrl.removeAttribute("href");
+  accessStatus.textContent = "발표 PC에서 recreation_service가 실행 중인지 확인하세요.";
+  qrPlaceholder.textContent = "QR 코드 확인 필요";
+});
+  </script>
+</body>
+</html>

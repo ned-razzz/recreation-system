@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>이모티콘으로 영화 제목 맞추기 정답 10</title>
+  <link rel="stylesheet" href="../../styles/common.css">
+  <style>
+.answer-panel {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.answer-header {
+  position: absolute;
+  top: clamp(20px, 2.4vw, 34px);
+  left: clamp(20px, 2.4vw, 34px);
+  color: var(--secondary);
+  font-size: var(--type-content-title);
+  font-weight: 900;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+
+.answer-content {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.answer-emojis {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - clamp(120px, 15vw, 180px));
+  width: min(100%, 1120px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: clamp(10px, 1.5vw, 20px);
+  font-size: clamp(42px, 4.8vw, 76px);
+  line-height: 1;
+}
+
+.answer-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100%, 1280px);
+  transform: translate(-50%, -50%);
+  color: var(--primary);
+  font-size: clamp(56px, 6.8vw, 112px);
+  font-weight: 900;
+  line-height: .95;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+  </style>
+</head>
+<body>
+  <section class="slide" data-kicker="Content">
+    <div class="header">
+      <h2>이모티콘으로 영화 제목 맞추기</h2>
+    </div>
+    <div class="content">
+      <div class="answer-panel">
+        <div class="answer-header">정답</div>
+        <div class="answer-content">
+          <div class="answer-emojis" aria-label="이모티콘 영화 제목 정답">
+            <span>🕵️‍♂️</span>
+            <span>🚔</span>
+            <span>💊</span>
+            <span>🍗</span>
+            <span>🔥</span>
+            <span>💵</span>
+          </div>
+          <div class="answer-title">극한 직업</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
