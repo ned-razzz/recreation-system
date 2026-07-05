@@ -5,7 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>함께해 주셔서 감사합니다</title>
   <link rel="stylesheet" href="../styles/common.css">
-  <link rel="stylesheet" href="./04-end.css">
+  <style>
+.end-slide {
+  padding: var(--slide-bottom-pad);
+  display: grid;
+  place-items: center;
+  grid-template-rows: 1fr;
+  color: var(--secondary);
+}
+
+.end-slide::after {
+  content: none;
+}
+
+.end-slide h2 {
+  color: var(--secondary);
+  font-size: clamp(78px, 9vw, 190px);
+  line-height: 1;
+  text-align: center;
+  font-weight: 900;
+}
+  </style>
 </head>
 <body>
   <section class="slide end-slide" data-kicker="End">
