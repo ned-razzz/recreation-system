@@ -40,8 +40,48 @@ const slideSources = [
     type: "content"
   },
   {
+    src: "./slides/04-01-quiz-brand-description.html",
+    title: "브랜드 맞추기 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-practice.html",
+    title: "브랜드 맞추기 연습 문제",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-question-01.html",
+    title: "브랜드 맞추기 문제 1",
+    type: "content"
+  },
+  {
+    src: "./slides/04-01-quiz-brand-answer-01.html",
+    title: "브랜드 맞추기 정답 1",
+    type: "content"
+  },
+  {
     src: "./slides/04-02-quiz-emoji-movie-01.html",
     title: "이모티콘으로 영화 제목 맞추기",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-description.html",
+    title: "이모티콘으로 영화 제목 맞추기 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-practice.html",
+    title: "이모티콘으로 영화 제목 맞추기 연습 문제",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-01.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 1",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-01.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 1",
     type: "content"
   },
   {
@@ -50,8 +90,48 @@ const slideSources = [
     type: "content"
   },
   {
+    src: "./slides/04-03-quiz-instruction-description.html",
+    title: "지시문 찾아내기 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/04-03-quiz-instruction-practice.html",
+    title: "지시문 찾아내기 연습 문제",
+    type: "content"
+  },
+  {
+    src: "./slides/04-03-quiz-instruction-question-01.html",
+    title: "지시문 찾아내기 문제 1",
+    type: "content"
+  },
+  {
+    src: "./slides/04-03-quiz-instruction-answer-01.html",
+    title: "지시문 찾아내기 정답 1",
+    type: "content"
+  },
+  {
     src: "./slides/04-04-quiz-lyrics-01.html",
     title: "가사 맞추기",
+    type: "content"
+  },
+  {
+    src: "./slides/04-04-quiz-lyrics-description.html",
+    title: "가사 맞추기 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/04-04-quiz-lyrics-practice.html",
+    title: "가사 맞추기 연습 문제",
+    type: "content"
+  },
+  {
+    src: "./slides/04-04-quiz-lyrics-question-01.html",
+    title: "가사 맞추기 문제 1",
+    type: "content"
+  },
+  {
+    src: "./slides/04-04-quiz-lyrics-answer-01.html",
+    title: "가사 맞추기 정답 1",
     type: "content"
   },
   {

@@ -9,13 +9,23 @@
 .blank-panel {
   height: 100%;
   display: grid;
-  place-items: center;
+  align-items: start;
+  justify-items: start;
   border: 1px dashed var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   color: var(--faint-text);
   font-size: var(--type-content-title);
   font-weight: 800;
+  padding: clamp(24px, 2.5vw, 42px);
+}
+
+.slide-label {
+  color: var(--secondary);
+  font-size: var(--type-content-title);
+  font-weight: 900;
+  line-height: 1.2;
+  word-break: keep-all;
 }
 
 @media (max-width: 900px) {
@@ -31,7 +41,7 @@
       <h2>브랜드 맞추기</h2>
     </div>
     <div class="content">
-      <div class="blank-panel"></div>
+      <div class="blank-panel"><div class="slide-label">게임 표지</div></div>
     </div>
   </section>
 </body>
