@@ -10,9 +10,29 @@ const slideSources = [
     type: "agenda"
   },
   {
-    src: "./slides/03-game.html",
-    title: "게임 제목",
-    type: "content"
+    src: "./slides/03-section-access.html",
+    title: "시스템 접속 안내",
+    type: "section"
+  },
+  {
+    src: "./slides/04-section-quiz.html",
+    title: "퀴즈 게임",
+    type: "section"
+  },
+  {
+    src: "./slides/05-section-activity.html",
+    title: "활동 게임",
+    type: "section"
+  },
+  {
+    src: "./slides/06-section-winner.html",
+    title: "우승팀 선정",
+    type: "section"
+  },
+  {
+    src: "./slides/07-section-mvp.html",
+    title: "개인별 MVP 선정",
+    type: "section"
   },
   {
     src: "./slides/04-end.html",
@@ -124,11 +144,12 @@ function buildAgenda() {
     const type = slide.dataset.type;
     const isCover = type === "cover";
     const isAgenda = type === "agenda";
+    const isSection = type === "section";
     const isEnd = type === "end";
 
     if (isCover || isAgenda) return;
 
-    if (isEnd || currentGroup === null) {
+    if (isSection || isEnd || currentGroup === null) {
       currentGroup = document.createElement("div");
       currentGroup.className = "agenda-group";
       agendaList.appendChild(currentGroup);

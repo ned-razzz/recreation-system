@@ -7,59 +7,68 @@
   <link rel="stylesheet" href="../styles/common.css">
   <style>
 .agenda-slide .flow {
+  --node-size: clamp(58px, 5vw, 76px);
+  --node-label-gap: clamp(16px, 1.5vw, 24px);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(18px, 2vw, 28px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 18px);
   height: 100%;
-  align-items: stretch;
+  align-items: center;
+  position: relative;
+}
+
+.agenda-slide .flow::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+  transform: translateY(-50%);
 }
 
 .timeline-step {
-  min-height: 0;
-  padding: clamp(24px, 2.5vw, 36px);
+  height: 100%;
+  min-width: 0;
+  padding: 0;
   display: grid;
-  grid-template-rows: auto auto 1fr;
-  gap: 16px;
-  align-content: start;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  place-items: center;
+  text-align: center;
+  position: relative;
+  z-index: 1;
 }
 
 .timeline-step h3 {
-  font-size: var(--type-content-title);
-}
-
-.timeline-step ul {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding-left: 1.2em;
-}
-
-.timeline-step li {
-  color: var(--muted-text);
-  font-size: var(--type-body);
-  line-height: 1.45;
+  position: absolute;
+  top: calc(50% + var(--node-size) / 2 + var(--node-label-gap));
+  left: 50%;
+  max-width: 13em;
+  font-size: clamp(24px, 1.7vw, 32px);
+  line-height: 1.24;
   word-break: keep-all;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
 .num {
-  width: 54px;
-  height: 54px;
+  width: var(--node-size);
+  height: var(--node-size);
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: var(--secondary);
   color: white;
-  font-size: var(--type-small);
+  font-size: clamp(22px, 1.8vw, 30px);
   font-weight: 900;
   line-height: 1;
+  z-index: 1;
 }
 
 @media (max-width: 900px) {
   .agenda-slide .flow {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
     height: auto;
   }
 }
@@ -74,24 +83,23 @@
       <div class="flow">
         <div class="timeline-step">
           <span class="num">01</span>
-          <h3>오프닝</h3>
-          <ul>
-            <li>인사와 팀 소개</li>
-          </ul>
+          <h3>시스템 접속 안내</h3>
         </div>
         <div class="timeline-step">
           <span class="num">02</span>
-          <h3>레크레이션</h3>
-          <ul>
-            <li>게임 진행</li>
-          </ul>
+          <h3>퀴즈 게임</h3>
         </div>
         <div class="timeline-step">
           <span class="num">03</span>
-          <h3>마무리</h3>
-          <ul>
-            <li>시상과 단체 사진</li>
-          </ul>
+          <h3>활동 게임</h3>
+        </div>
+        <div class="timeline-step">
+          <span class="num">04</span>
+          <h3>우승팀 선정</h3>
+        </div>
+        <div class="timeline-step">
+          <span class="num">05</span>
+          <h3>개인별 MVP 선정</h3>
         </div>
       </div>
     </div>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>시스템 접속 안내</title>
+  <link rel="stylesheet" href="../styles/common.css">
+  <style>
+.section-slide {
+  padding: var(--slide-bottom-pad);
+  display: grid;
+  place-items: center;
+  grid-template-rows: 1fr;
+  background: var(--secondary);
+  color: white;
+}
+
+.section-slide::after {
+  content: none;
+}
+
+.section-content {
+  display: grid;
+  gap: clamp(36px, 4vw, 72px);
+  justify-items: center;
+  text-align: center;
+}
+
+.section-slide h2 {
+  color: white;
+  font-size: clamp(72px, 8vw, 156px);
+  line-height: 1;
+  font-weight: 900;
+}
+
+.section-list {
+  display: flex;
+  gap: clamp(18px, 2vw, 32px);
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-list li {
+  padding: 12px 22px;
+  border: 2px solid rgba(255, 255, 255, 0.56);
+  border-radius: var(--radius-pill);
+  color: white;
+  font-size: clamp(28px, 2.5vw, 44px);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+  </style>
+</head>
+<body>
+  <section class="slide section-slide" data-kicker="Section">
+    <div class="section-content">
+      <h2>시스템 접속 안내</h2>
+      <ul class="section-list">
+        <li>참여자 접속</li>
+        <li>닉네임 설정</li>
+      </ul>
+    </div>
+  </section>
+</body>
+</html>

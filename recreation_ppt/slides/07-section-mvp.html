@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>개인별 MVP 선정</title>
+  <link rel="stylesheet" href="../styles/common.css">
+  <style>
+.section-slide {
+  padding: var(--slide-bottom-pad);
+  display: grid;
+  place-items: center;
+  grid-template-rows: 1fr;
+  background: var(--secondary);
+  color: white;
+}
+
+.section-slide::after {
+  content: none;
+}
+
+.section-content {
+  display: grid;
+  gap: clamp(36px, 4vw, 72px);
+  justify-items: center;
+  text-align: center;
+}
+
+.section-slide h2 {
+  color: white;
+  font-size: clamp(72px, 8vw, 156px);
+  line-height: 1;
+  font-weight: 900;
+}
+
+.section-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-list li {
+  padding: 12px 22px;
+  border: 2px solid rgba(255, 255, 255, 0.56);
+  border-radius: var(--radius-pill);
+  color: white;
+  font-size: clamp(28px, 2.5vw, 44px);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+  </style>
+</head>
+<body>
+  <section class="slide section-slide" data-kicker="Section">
+    <div class="section-content">
+      <h2>개인별 MVP 선정</h2>
+    </div>
+  </section>
+</body>
+</html>
