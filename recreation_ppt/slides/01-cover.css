@@ -1,7 +1,6 @@
 .hero {
   grid-template-rows: 1fr auto;
   padding: 0;
-  background: var(--surface);
 }
 
 .hero::after {

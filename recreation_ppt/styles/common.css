@@ -2,8 +2,8 @@
   color-scheme: light;
   --primary: #ff5a5f;
   --secondary: #1b49a2;
-  --background: #f3f4f6;
-  --surface: #ffffff;
+  --app-background: #f8f9fb;
+  --slide-background: #ffffff;
   --surface-soft: color-mix(in srgb, var(--secondary) 5%, white);
   --surface-tint: color-mix(in srgb, var(--secondary) 12%, white);
   --text: #1f2a44;
@@ -35,7 +35,7 @@ html,
 body {
   height: 100%;
   margin: 0;
-  background: var(--background);
+  background: var(--app-background);
   color: var(--text);
   font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", system-ui, -apple-system, sans-serif;
 }
@@ -82,7 +82,7 @@ h3 {
   width: 100vw;
   position: relative;
   overflow: hidden;
-  background: var(--background);
+  background: var(--app-background);
 }
 
 .slides {
@@ -103,7 +103,7 @@ h3 {
   gap: clamp(12px, 1.8vw, 24px);
   position: relative;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--app-background);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -134,7 +134,7 @@ h3 {
   height: 100%;
   display: block;
   border: 0;
-  background: var(--surface);
+  background: var(--app-background);
   pointer-events: none;
 }
 
@@ -158,6 +158,7 @@ h3 {
   align-items: start;
   z-index: 2;
   overflow: hidden;
+  background: var(--slide-background);
 }
 
 .controls {
@@ -341,7 +342,7 @@ h3 {
 @media print {
   body {
     overflow: visible;
-    background: white;
+    background: var(--app-background);
   }
 
   .deck,
@@ -355,7 +356,7 @@ h3 {
 
   .slide {
     min-height: 100vh;
-    background: var(--surface);
+    background: var(--app-background);
     box-shadow: none;
     page-break-after: always;
   }

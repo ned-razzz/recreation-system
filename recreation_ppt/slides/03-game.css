@@ -4,7 +4,6 @@
   place-items: center;
   border: 1px dashed var(--line);
   border-radius: var(--radius-card);
-  background: var(--surface);
   box-shadow: var(--shadow-card);
   color: var(--faint-text);
   font-size: var(--type-content-title);
