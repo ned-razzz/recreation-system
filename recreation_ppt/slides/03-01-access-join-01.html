@@ -10,16 +10,13 @@
   min-width: 0;
   width: 100%;
   max-width: 100%;
-  grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr);
+  grid-template-columns: minmax(0, 1fr) minmax(220px, .4fr);
   align-items: stretch;
-  padding: clamp(12px, 1.9vw, 24px);
+  gap: clamp(12px, 1.5vw, 24px);
+  padding: clamp(14px, 1.7vw, 22px);
   min-height: 0;
   overflow-x: hidden;
   overflow-y: hidden;
-}
-
-.header h2 {
-  font-size: clamp(30px, 2.4vw, 36px);
 }
 
 .access-layout {
@@ -28,7 +25,8 @@
   min-width: 0;
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: clamp(10px, 1.3vw, 16px);
+  gap: clamp(10px, 1.1vw, 14px);
+  overflow: hidden;
 }
 
 .access-card,
@@ -44,10 +42,11 @@
 
 .access-card {
   display: grid;
-  grid-template-columns: clamp(150px, 16vw, 230px) minmax(0, 1fr);
-  gap: clamp(10px, 1.3vw, 18px);
+  grid-template-columns: clamp(168px, 16vw, 224px) minmax(0, 1fr);
+  gap: clamp(14px, 1.7vw, 24px);
   align-items: center;
-  padding: clamp(10px, 1.4vw, 18px);
+  padding: clamp(12px, 1.25vw, 18px);
+  overflow: hidden;
 }
 
 .qr-box {
@@ -67,7 +66,7 @@
 
 .qr-placeholder {
   color: var(--muted-text);
-  font-size: var(--type-caption);
+  font-size: clamp(17px, 1.2vw, 22px);
   font-weight: 800;
   text-align: center;
   word-break: keep-all;
@@ -77,14 +76,15 @@
   min-width: 0;
   width: 100%;
   display: grid;
-  gap: 12px;
+  gap: clamp(8px, .9vw, 12px);
 }
 
 .access-label,
 .step-label {
   color: var(--primary);
-  font-size: var(--type-caption);
+  font-size: clamp(17px, 1.2vw, 22px);
   font-weight: 900;
+  line-height: 1.12;
 }
 
 .participant-url {
@@ -94,29 +94,33 @@
   overflow-wrap: anywhere;
   word-break: break-word;
   color: var(--secondary);
-  font-size: clamp(16px, 1.3vw, 20px);
+  font-size: clamp(23px, 2vw, 34px);
   font-weight: 900;
-  line-height: 1.22;
+  line-height: 1.12;
   overflow-wrap: anywhere;
   text-decoration: none;
 }
 
 .access-status {
-  min-height: 26px;
   color: var(--muted-text);
-  font-size: clamp(13px, 0.95vw, 16px);
-  font-weight: 700;
+  font-size: clamp(16px, 1.15vw, 21px);
+  font-weight: 800;
+  line-height: 1.28;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .guide-card {
   min-height: 0;
-  padding: clamp(10px, 1.4vw, 16px);
+  padding: clamp(12px, 1.25vw, 18px);
+  overflow: hidden;
 }
 
 .step-list {
   height: 100%;
   display: grid;
-  gap: clamp(10px, 1.1vw, 14px);
+  align-content: space-between;
+  gap: clamp(8px, 1vw, 14px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -125,42 +129,42 @@
 .step-list li {
   display: grid;
   min-width: 0;
-  grid-template-columns: clamp(38px, 3.4vw, 52px) minmax(0, 1fr);
-  gap: clamp(12px, 1.3vw, 18px);
-  align-items: start;
+  grid-template-columns: clamp(44px, 3.7vw, 58px) minmax(0, 1fr);
+  gap: clamp(12px, 1.4vw, 20px);
+  align-items: center;
 }
 
 .step-number {
   display: grid;
-  width: clamp(30px, 2.8vw, 44px);
+  width: clamp(40px, 3.4vw, 52px);
   aspect-ratio: 1;
   place-items: center;
   border-radius: 50%;
   background: var(--secondary);
   color: #ffffff;
-  font-size: clamp(16px, 1.45vw, 22px);
-  font-weight: 800;
+  font-size: clamp(20px, 1.7vw, 27px);
+  font-weight: 900;
 }
 
 .step-copy {
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: clamp(3px, .35vw, 6px);
 }
 
 .step-copy p {
   color: var(--text);
   overflow-wrap: anywhere;
-  font-size: clamp(14px, 1.3vw, 20px);
-  font-weight: 800;
-  line-height: 1.22;
+  font-size: clamp(21px, 1.8vw, 30px);
+  font-weight: 900;
+  line-height: 1.18;
   word-break: keep-all;
 }
 
 .step-copy span {
   color: var(--muted-text);
-  font-size: clamp(11px, 0.95vw, 14px);
-  line-height: 1.45;
+  font-size: clamp(14px, 1vw, 18px);
+  line-height: 1.2;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -169,12 +173,16 @@
   min-height: 0;
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: clamp(8px, 1.3vw, 14px);
-  padding: clamp(10px, 1.4vw, 16px);
+  gap: clamp(8px, 1vw, 14px);
+  padding: clamp(12px, 1.25vw, 18px);
+  overflow: hidden;
 }
 
 .phone-card h3 {
   color: var(--secondary);
+  font-size: clamp(24px, 1.8vw, 32px);
+  line-height: 1.16;
+  margin-bottom: clamp(5px, .55vw, 8px);
 }
 
 .phone-wrap {
@@ -184,11 +192,11 @@
 }
 
 .phone-placeholder {
-  width: min(100%, clamp(154px, 15vw, 214px));
-  max-width: min(100%, 214px);
+  width: min(100%, clamp(156px, 14vw, 220px));
+  max-width: min(100%, 220px);
   aspect-ratio: 9 / 16.8;
-  border: clamp(8px, 1vw, 14px) solid #1f2a44;
-  border-radius: clamp(28px, 3vw, 42px);
+  border: clamp(8px, .85vw, 12px) solid #1f2a44;
+  border-radius: clamp(26px, 2.6vw, 38px);
   background: #ffffff;
   box-shadow: 0 18px 36px rgba(23, 32, 51, 0.16);
   overflow: hidden;
@@ -198,19 +206,108 @@
 .phone-screen {
   width: 100%;
   height: 100%;
-  border: 1px dashed var(--line);
-  border-radius: clamp(18px, 2.2vw, 30px);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  padding: clamp(14px, 1.2vw, 18px);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, white);
+  border-radius: clamp(18px, 2vw, 28px);
   background: linear-gradient(180deg, #ffffff, var(--surface-soft));
 }
 
-@media (max-width: 1320px) {
+.phone-screen::before {
+  content: "참여 완료";
+  color: var(--secondary);
+  font-size: clamp(17px, 1.15vw, 21px);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.phone-screen::after {
+  content: "대기 중";
+  width: 100%;
+  align-self: end;
+  border-radius: 999px;
+  padding: 9px 0;
+  background: var(--secondary);
+  color: #ffffff;
+  font-size: clamp(14px, .95vw, 17px);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+}
+
+.phone-screen-mark {
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  width: clamp(58px, 5.2vw, 76px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 12%, white);
+  color: var(--primary);
+  font-size: clamp(34px, 3vw, 46px);
+  font-weight: 900;
+}
+
+@media (max-width: 1100px) {
   .content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, .36fr);
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .access-card,
+  .guide-card,
+  .phone-card {
+    padding: 10px;
+  }
+
+  .access-card {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
+
+  .participant-url {
+    font-size: clamp(21px, 2.4vw, 27px);
+  }
+
+  .access-status {
+    font-size: clamp(14px, 1.45vw, 17px);
+    line-height: 1.22;
+  }
+
+  .step-list {
+    gap: 6px;
+  }
+
+  .step-list li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .step-number {
+    width: 40px;
+    font-size: 20px;
+  }
+
+  .step-copy p {
+    font-size: clamp(19px, 2.15vw, 23px);
+    line-height: 1.12;
+  }
+
+  .step-copy span {
+    font-size: clamp(13px, 1.4vw, 16px);
+    line-height: 1.08;
+  }
+
+  .phone-card h3 {
+    font-size: clamp(21px, 2.25vw, 25px);
   }
 
   .phone-placeholder {
-    width: min(100%, clamp(150px, 17vw, 196px));
-    max-width: min(100%, 196px);
+    width: min(100%, 166px);
   }
 }
 
@@ -224,9 +321,17 @@
     overflow: hidden;
   }
 
+  .participant-url {
+    font-size: clamp(20px, 5.6vw, 28px);
+  }
+
+  .step-copy p {
+    font-size: clamp(19px, 5vw, 26px);
+  }
+
   .phone-placeholder {
-    width: min(100%, clamp(136px, 28vw, 178px));
-    max-width: min(100%, 178px);
+    width: min(100%, clamp(136px, 28vw, 174px));
+    max-width: min(100%, 174px);
   }
 }
   </style>
@@ -284,7 +389,9 @@
         </div>
         <div class="phone-wrap">
           <div class="phone-placeholder" aria-label="스마트폰 화면 예시 이미지 영역">
-            <div class="phone-screen"></div>
+            <div class="phone-screen">
+              <div class="phone-screen-mark">✓</div>
+            </div>
           </div>
         </div>
       </section>

@@ -159,8 +159,13 @@
   top: var(--crop-top, var(--mark-top));
   width: var(--crop-width, var(--mark-width));
   height: var(--crop-height, var(--mark-height));
-  border: var(--mark-border, clamp(10px, 1.35vw, 18px)) solid var(--mark-color, #000000);
+  border: var(--mark-border, clamp(10px, 1.35vw, 18px)) solid var(--primary);
   border-radius: var(--mark-radius, clamp(18px, 2vw, 34px));
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 0 16px rgba(0, 0, 0, 0.28);
+  animation: brand-answer-mark-emphasis 1.6s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -168,6 +173,21 @@
   cursor: move;
   pointer-events: auto;
   touch-action: none;
+}
+
+@keyframes brand-answer-mark-emphasis {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.9),
+      0 0 12px rgba(0, 0, 0, 0.24);
+    opacity: 0.95;
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(255, 255, 255, 0.7),
+      0 0 20px rgba(0, 0, 0, 0.32);
+    opacity: 1;
+  }
 }
 
 .brand-edit-toolbar {
