@@ -1,11 +1,34 @@
 # Recreation System
 
+## 구성
+
+`recreation_service`는 독립 실행되는 FastAPI 서비스 컴포넌트다. 서비스 의존성과 로컬 가상환경은 컴포넌트 디렉터리 안에서 관리한다.
+
+```text
+src/
+  recreation_service/
+    .venv/
+    requirements.txt
+    main.py
+  operator_gui/
+  user_gui/
+```
+
+`operator_gui`와 `user_gui`는 별도 프론트엔드 빌드 없이 `recreation_service`가 정적 파일로 제공한다.
+
+## 설치
+
+```bash
+cd src/recreation_service
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
 ## 로컬 브라우저 실행
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m uvicorn recreation_service.main:app --app-dir src --reload --host 127.0.0.1 --port 8000
+cd src/recreation_service
+.venv/bin/python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 - 운영자 화면: `http://127.0.0.1:8000/operator`
@@ -13,10 +36,11 @@ python3 -m venv .venv
 
 ## 같은 Wi-Fi 스마트폰 접속
 
-스마트폰에서 접속하려면 서버를 `127.0.0.1`이 아니라 `0.0.0.0`으로 실행해야 한다.
+스마트폰에서 접속하려면 서버를 `127.0.0.1`이 아니라 `0.0.0.0`으로 실행해야 한다. `0.0.0.0`은 PC의 모든 네트워크 인터페이스에서 접속을 받겠다는 의미다.
 
 ```bash
-.venv/bin/python -m uvicorn recreation_service.main:app --app-dir src --reload --host 0.0.0.0 --port 8000
+cd src/recreation_service
+.venv/bin/python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 1. PC와 스마트폰을 같은 Wi-Fi에 연결한다.
@@ -29,3 +53,4 @@ python3 -m venv .venv
 - 스마트폰이 게스트 Wi-Fi에 연결되어 있지 않은지 확인한다.
 - 공유기의 AP isolation 또는 client isolation 설정이 꺼져 있는지 확인한다.
 - PC 방화벽에서 TCP `8000` 포트가 허용되어 있는지 확인한다.
+- `Address already in use`가 나오면 이미 `8000` 포트를 쓰는 서버를 종료하거나 `--port 8001`처럼 다른 포트를 사용한다.
