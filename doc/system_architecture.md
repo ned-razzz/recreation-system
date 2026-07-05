@@ -9,14 +9,12 @@ flowchart LR
     subgraph operator_hw["운영자용 PC"]
         subgraph operator_browser["브라우저"]
             presentation_ppt["recreation_ppt"]
-            recreation_system["recreation_service"]
             operator_gui["operator_gui"]
         end
+        recreation_system["recreation_service"]
     end
 
-    participant_gui <-->|HTTP 초기 접속/API| recreation_system
-    participant_gui <-->|WebSocket 실시간 상태| recreation_system
-    operator_gui <-->|HTTP 초기 접속/API| recreation_system
-    operator_gui <-->|WebSocket 운영 명령/상태| recreation_system
+    participant_gui <-->|HTTP| recreation_system
+    operator_gui <-->|HTTP| recreation_system
     recreation_system <-->|HTTP| presentation_ppt
 ```
