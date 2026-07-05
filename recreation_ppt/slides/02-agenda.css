@@ -1,0 +1,58 @@
+.agenda-slide .flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(18px, 2vw, 28px);
+  height: 100%;
+  align-items: stretch;
+}
+
+.timeline-step {
+  min-height: 0;
+  padding: clamp(24px, 2.5vw, 36px);
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 16px;
+  align-content: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.timeline-step h3 {
+  font-size: var(--type-content-title);
+}
+
+.timeline-step ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.timeline-step li {
+  color: var(--muted-text);
+  font-size: var(--type-body);
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.num {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: white;
+  font-size: var(--type-small);
+  font-weight: 900;
+  line-height: 1;
+}
+
+@media (max-width: 900px) {
+  .agenda-slide .flow {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+}

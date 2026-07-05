@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>용인 함박 교회 X 한남 UBF 합동 수련회 레크레이션</title>
+  <link rel="stylesheet" href="./styles/common.css">
+</head>
+<body>
+  <main class="deck" aria-label="HTML presentation layout" tabindex="-1">
+    <div class="slides" id="slides" aria-live="polite"></div>
+
+    <nav class="controls" id="agendaToggle" aria-label="목차 열기" role="button" tabindex="0" aria-expanded="false" aria-controls="agendaPanel">
+      <span class="counter" id="counter">0 / 0</span>
+    </nav>
+    <aside class="agenda-panel" id="agendaPanel" aria-label="슬라이드 목차" aria-hidden="true">
+      <div class="agenda-panel-header">
+        <div class="agenda-panel-title">목차</div>
+        <button class="agenda-panel-close" id="agendaClose" type="button" aria-label="목차 닫기">x</button>
+      </div>
+      <div class="agenda-list" id="agendaList"></div>
+    </aside>
+    <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+  </main>
+
+  <script src="./scripts/presentation.js"></script>
+</body>
+</html>

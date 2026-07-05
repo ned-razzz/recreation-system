@@ -1,0 +1,18 @@
+.blank-panel {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--faint-text);
+  font-size: var(--type-content-title);
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .blank-panel {
+    min-height: 420px;
+  }
+}

@@ -1,0 +1,372 @@
+:root {
+  color-scheme: light;
+  --primary: #ff5a5f;
+  --secondary: #1b49a2;
+  --background: #f3f4f6;
+  --surface: #ffffff;
+  --surface-soft: color-mix(in srgb, var(--secondary) 5%, white);
+  --surface-tint: color-mix(in srgb, var(--secondary) 12%, white);
+  --text: #1f2a44;
+  --muted-text: color-mix(in srgb, var(--text) 72%, white);
+  --faint-text: color-mix(in srgb, var(--text) 34%, transparent);
+  --line: #d9e0ec;
+  --type-hero: clamp(54px, 7.5vw, 112px);
+  --type-slide-title: clamp(38px, 3.7vw, 58px);
+  --type-content-title: clamp(28px, 2.35vw, 36px);
+  --type-body: clamp(22px, 1.85vw, 30px);
+  --type-small: clamp(19px, 1.45vw, 24px);
+  --type-caption: clamp(15px, 1.05vw, 18px);
+  --type-ui: clamp(14px, 1vw, 16px);
+  --radius-card: 8px;
+  --radius-pill: 999px;
+  --shadow-card: 0 14px 32px rgba(23, 32, 51, 0.08);
+  --shadow-ui: 0 10px 28px rgba(23, 32, 51, 0.12);
+  --slide-x-pad: clamp(28px, 4vw, 72px);
+  --slide-y-pad: clamp(18px, 2.5vw, 42px);
+  --slide-bottom-pad: clamp(28px, 4vw, 72px);
+  --content-gap: clamp(18px, 2.3vw, 30px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  color: var(--secondary);
+  font-size: var(--type-hero);
+  line-height: .98;
+  letter-spacing: 0;
+  word-break: keep-all;
+}
+
+h2 {
+  color: var(--secondary);
+  font-size: var(--type-slide-title);
+  line-height: 1.04;
+  letter-spacing: 0;
+  word-break: keep-all;
+}
+
+h3 {
+  color: var(--secondary);
+  font-size: var(--type-content-title);
+  line-height: 1.18;
+}
+
+.deck {
+  height: 100dvh;
+  width: 100vw;
+  position: relative;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.slides {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--index, 0) * -100dvh));
+  transition: transform 420ms cubic-bezier(.22, .85, .2, 1);
+}
+
+.slide {
+  flex: 0 0 100dvh;
+  width: 100vw;
+  height: 100dvh;
+  padding: var(--slide-y-pad) var(--slide-x-pad) var(--slide-bottom-pad);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: clamp(12px, 1.8vw, 24px);
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.slide::after {
+  content: "용인 함박 교회 X 한남 UBF";
+  position: absolute;
+  right: var(--slide-x-pad);
+  top: clamp(18px, 3vw, 42px);
+  max-width: min(62vw, 780px);
+  color: var(--faint-text);
+  font-size: clamp(21px, 1.5vw, 24px);
+  line-height: 1.45;
+  text-align: right;
+  word-break: keep-all;
+}
+
+.slide-shell {
+  padding: 0;
+  display: block;
+}
+
+.slide-shell::after {
+  content: none;
+}
+
+.slide-frame {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  background: var(--surface);
+  pointer-events: none;
+}
+
+.header {
+  display: grid;
+  gap: 6px;
+  max-width: 1180px;
+  z-index: 2;
+}
+
+.section-mark {
+  color: var(--primary);
+  font-size: clamp(27px, 2.025vw, 31.5px);
+  font-weight: 800;
+}
+
+.content {
+  min-height: 0;
+  display: grid;
+  gap: var(--content-gap);
+  align-items: start;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.controls {
+  position: fixed;
+  right: clamp(12px, 1.5vw, 24px);
+  bottom: clamp(22px, 2vw, 32px);
+  z-index: 30;
+  min-width: 86px;
+  height: 42px;
+  padding: 0 14px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow: var(--shadow-ui);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  user-select: none;
+}
+
+.counter {
+  min-width: 68px;
+  color: color-mix(in srgb, var(--text) 68%, white);
+  font-size: var(--type-ui);
+  text-align: center;
+}
+
+.agenda-panel {
+  position: fixed;
+  right: clamp(12px, 1.5vw, 24px);
+  bottom: clamp(74px, 6vw, 96px);
+  z-index: 29;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(640px, calc(100dvh - 130px));
+  padding: 16px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow-ui);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.agenda-panel.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.agenda-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.agenda-panel-title {
+  color: var(--secondary);
+  font-size: var(--type-small);
+  font-weight: 900;
+}
+
+.agenda-panel-close {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-tint);
+  color: var(--secondary);
+  cursor: pointer;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.agenda-list {
+  display: grid;
+  gap: 8px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.agenda-link {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  word-break: keep-all;
+}
+
+.agenda-link.is-active {
+  background: var(--surface-tint);
+  color: var(--secondary);
+}
+
+.agenda-link-main {
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: var(--type-small);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.agenda-link-sub {
+  padding: 8px 12px 8px 28px;
+  color: var(--muted-text);
+  font-size: var(--type-caption);
+  line-height: 1.35;
+  position: relative;
+}
+
+.agenda-link-sub::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+  transform: translateY(-50%);
+}
+
+.progress {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: color-mix(in srgb, var(--secondary) 10%, white);
+  z-index: 21;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  width: calc(var(--progress, 0) * 100%);
+  background: var(--secondary);
+  transition: width 260ms ease;
+}
+
+@media (max-width: 900px) {
+  body {
+    overflow: auto;
+  }
+
+  .deck {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .slides {
+    display: block;
+    transform: none !important;
+  }
+
+  .slide {
+    min-height: 100dvh;
+    height: auto;
+  }
+
+  .slide-shell {
+    height: 100dvh;
+  }
+
+  .controls,
+  .agenda-panel,
+  .progress {
+    display: none;
+  }
+}
+
+@media print {
+  body {
+    overflow: visible;
+    background: white;
+  }
+
+  .deck,
+  .slides,
+  .slide {
+    display: block;
+    width: 100%;
+    height: auto;
+    transform: none !important;
+  }
+
+  .slide {
+    min-height: 100vh;
+    background: var(--surface);
+    box-shadow: none;
+    page-break-after: always;
+  }
+
+  .slide-shell {
+    height: 100vh;
+  }
+
+  .controls,
+  .agenda-panel,
+  .progress {
+    display: none;
+  }
+}
