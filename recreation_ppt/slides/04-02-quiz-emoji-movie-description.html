@@ -14,7 +14,6 @@
   border: 1px dashed var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  color: var(--faint-text);
   font-size: var(--type-content-title);
   font-weight: 800;
   padding: clamp(24px, 2.5vw, 42px);
@@ -33,13 +32,13 @@
   height: 100%;
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: 36px;
+  gap: clamp(26px, 3vw, 48px);
 }
 
 .movie-rules {
   display: grid;
   grid-template-columns: minmax(360px, .48fr) minmax(0, 1fr);
-  gap: 52px;
+  gap: clamp(28px, 3.5vw, 64px);
   align-items: center;
   width: 100%;
 }
@@ -50,55 +49,47 @@
   display: grid;
   place-items: center;
   justify-self: center;
-  padding: 36px;
+  padding: clamp(22px, 2.6vw, 38px);
   border-radius: var(--radius-card);
   background: white;
   box-shadow: var(--shadow-card);
+  overflow: hidden;
 }
 
 .emoji-screen {
   width: 100%;
+  min-width: 0;
   aspect-ratio: 16 / 10;
   display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 22px;
-  align-items: center;
-  justify-items: center;
-  padding: 34px;
-  border: 3px solid var(--text);
-  border-radius: var(--radius-card);
-  background:
-    radial-gradient(circle at 18% 20%, rgba(255, 90, 95, .12), transparent 28%),
-    radial-gradient(circle at 84% 16%, rgba(27, 73, 162, .12), transparent 26%),
-    #ffffff;
+  gap: clamp(18px, 2.4vw, 30px);
+  place-items: center;
+  color: var(--text);
 }
 
 .emoji-clues {
+  width: 100%;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  font-size: 72px;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: clamp(4px, .5vw, 8px);
+  font-size: clamp(24px, 2.45vw, 38px);
   line-height: 1;
 }
 
-.answer-prompt {
-  width: min(100%, 300px);
-  display: grid;
-  place-items: center;
-  padding: 12px 18px;
-  border: 3px dashed var(--primary);
-  border-radius: var(--radius-card);
-  color: var(--secondary);
-  font-size: 32px;
+.example-answer {
+  color: var(--primary);
+  font-size: clamp(42px, 4.8vw, 72px);
   font-weight: 900;
-  line-height: 1.1;
+  line-height: .95;
+  letter-spacing: 0;
+  text-align: center;
   word-break: keep-all;
 }
 
 .rule-list {
   display: grid;
-  gap: 28px;
+  gap: clamp(18px, 2.1vw, 30px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -107,25 +98,25 @@
 .rule-list li {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 24px;
+  gap: clamp(16px, 1.8vw, 28px);
   align-items: center;
   color: var(--text);
 }
 
 .rule-number {
-  width: 68px;
-  height: 68px;
+  width: clamp(54px, 4.5vw, 72px);
+  height: clamp(54px, 4.5vw, 72px);
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: var(--surface-tint);
   color: var(--secondary);
-  font-size: 30px;
+  font-size: clamp(24px, 2vw, 34px);
   font-weight: 900;
 }
 
 .rule-text {
-  font-size: 36px;
+  font-size: clamp(28px, 2.5vw, 44px);
   font-weight: 800;
   line-height: 1.35;
   word-break: keep-all;
@@ -146,17 +137,7 @@
   }
 
   .emoji-clues {
-    font-size: 54px;
-  }
-
-  .rule-number {
-    width: 56px;
-    height: 56px;
-    font-size: 24px;
-  }
-
-  .rule-text {
-    font-size: 28px;
+    font-size: 36px;
   }
 }
   </style>
@@ -174,11 +155,14 @@
             <div class="movie-example" aria-label="이모티콘 영화 퀴즈 예시">
               <div class="emoji-screen">
                 <div class="emoji-clues" aria-hidden="true">
-                  <span>🦁</span>
-                  <span>👑</span>
-                  <span>❓</span>
+                  <span>🕵️‍♂️</span>
+                  <span>🚔</span>
+                  <span>💊</span>
+                  <span>🍗</span>
+                  <span>🔥</span>
+                  <span>💵</span>
                 </div>
-                <div class="answer-prompt">영화 제목?</div>
+                <div class="example-answer">극한 직업</div>
               </div>
             </div>
             <ol class="rule-list">

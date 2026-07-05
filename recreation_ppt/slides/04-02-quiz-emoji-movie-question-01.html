@@ -6,32 +6,19 @@
   <title>이모티콘으로 영화 제목 맞추기 문제 1</title>
   <link rel="stylesheet" href="../styles/common.css">
   <style>
-.blank-panel {
+.quiz-panel {
   height: 100%;
   display: grid;
-  align-items: start;
-  justify-items: start;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  color: var(--faint-text);
-  font-size: var(--type-content-title);
-  font-weight: 800;
-  padding: clamp(24px, 2.5vw, 42px);
+  place-items: center;
 }
 
-.slide-label {
-  color: var(--secondary);
-  font-size: var(--type-content-title);
-  font-weight: 900;
-  line-height: 1.2;
-  word-break: keep-all;
-}
-
-@media (max-width: 900px) {
-  .blank-panel {
-    min-height: 420px;
-  }
+.emoji-clues {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(14px, 2vw, 28px);
+  font-size: clamp(68px, 7vw, 112px);
+  line-height: 1;
 }
   </style>
 </head>
@@ -41,7 +28,16 @@
       <h2>이모티콘으로 영화 제목 맞추기</h2>
     </div>
     <div class="content">
-      <div class="blank-panel"><div class="slide-label">문제 1</div></div>
+      <div class="quiz-panel">
+        <div class="emoji-clues" aria-label="이모티콘 영화 제목 문제">
+          <span>🎤</span>
+          <span>🕺</span>
+          <span>🎩</span>
+          <span>🧦</span>
+          <span>🌕</span>
+          <span>🚶</span>
+        </div>
+      </div>
     </div>
   </section>
 </body>

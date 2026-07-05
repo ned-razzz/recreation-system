@@ -145,6 +145,106 @@ const slideSources = [
     type: "content"
   },
   {
+    src: "./slides/04-02-quiz-emoji-movie-question-02.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 2",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-02.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 2",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-03.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 3",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-03.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 3",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-04.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 4",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-04.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 4",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-05.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 5",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-05.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 5",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-06.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 6",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-06.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 6",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-07.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 7",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-07.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 7",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-08.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 8",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-08.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 8",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-09.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 9",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-09.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 9",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-10.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 10",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-10.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 10",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-question-11.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 11",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-answer-11.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 11",
+    type: "content"
+  },
+  {
     src: "./slides/04-04-quiz-lyrics-01.html",
     title: "가사 맞추기",
     type: "content"
