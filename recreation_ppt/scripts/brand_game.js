@@ -3,6 +3,7 @@
   var CROP_RE = /^brand-crop-\d+$/;
   var HANDLE_NAMES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
   var MIN_CROP_SIZE = 0.04;
+  var wheelLocked = false;
 
   function readPercent(value) {
     var trimmed = value.trim();
@@ -405,14 +406,141 @@
     syncAllQuestionCrops();
   }
 
+  function postNavigation(action) {
+    if (window.parent === window) {
+      return;
+    }
+
+    window.parent.postMessage({ type: "recreation-slide-nav", action: action }, "*");
+  }
+
+  function getNavigationAction(event) {
+    if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "f") {
+      return "fullscreen";
+    }
+
+    if (event.ctrlKey && event.key.toLowerCase() === "m") {
+      return "toggle-agenda";
+    }
+
+    if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(event.key)) {
+      return "next";
+    }
+
+    if (["ArrowUp", "ArrowLeft", "PageUp"].includes(event.key)) {
+      return "previous";
+    }
+
+    if (event.key === "Home") {
+      return "home";
+    }
+
+    if (event.key === "End") {
+      return "end";
+    }
+
+    if (event.key === "Escape") {
+      return "close-agenda";
+    }
+
+    return null;
+  }
+
+  function shouldKeepKeyForControl(event) {
+    var target = event.target;
+    if (!target) {
+      return false;
+    }
+
+    var tagName = target.tagName ? target.tagName.toLowerCase() : "";
+    if (tagName === "input" || tagName === "textarea" || tagName === "select" || target.isContentEditable) {
+      return true;
+    }
+
+    return tagName === "button" && ["Enter", " "].includes(event.key);
+  }
+
+  function bindParentNavigationBridge() {
+    if (window.parent === window) {
+      return;
+    }
+
+    window.addEventListener(
+      "wheel",
+      function (event) {
+        if (window.matchMedia("(max-width: 900px)").matches) {
+          return;
+        }
+
+        event.preventDefault();
+
+        if (wheelLocked || Math.abs(event.deltaY) < 24 || Math.abs(event.deltaY) < Math.abs(event.deltaX)) {
+          return;
+        }
+
+        wheelLocked = true;
+        postNavigation(event.deltaY > 0 ? "next" : "previous");
+        window.setTimeout(function () {
+          wheelLocked = false;
+        }, 520);
+      },
+      { passive: false, capture: true }
+    );
+
+    window.addEventListener(
+      "keydown",
+      function (event) {
+        if (shouldKeepKeyForControl(event)) {
+          return;
+        }
+
+        var action = getNavigationAction(event);
+        if (!action) {
+          return;
+        }
+
+        event.preventDefault();
+        postNavigation(action);
+      },
+      true
+    );
+  }
+
+  function setPresentationFullscreen(isFullscreen) {
+    document.documentElement.classList.toggle("is-presentation-fullscreen", isFullscreen);
+    if (isFullscreen) {
+      document.querySelectorAll(".brand-answer-stage.is-editing").forEach(function (stage) {
+        stage.classList.remove("is-editing");
+      });
+      document.querySelectorAll(".brand-edit-toolbar").forEach(function (toolbar) {
+        setToolbarEditing(toolbar, false);
+        setStatus(toolbar, "");
+      });
+    }
+  }
+
+  function bindFullscreenStateBridge() {
+    window.addEventListener("message", function (event) {
+      if (!event.data || event.data.type !== "recreation-fullscreen-state") {
+        return;
+      }
+
+      setPresentationFullscreen(Boolean(event.data.isFullscreen));
+    });
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       refreshCrops();
       initAnswerEditors();
+      bindParentNavigationBridge();
+      bindFullscreenStateBridge();
     });
   } else {
     refreshCrops();
     initAnswerEditors();
+    bindParentNavigationBridge();
+    bindFullscreenStateBridge();
   }
 
   window.addEventListener("storage", function (event) {

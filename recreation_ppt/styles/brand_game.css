@@ -312,3 +312,8 @@
     display: none;
   }
 }
+
+.is-presentation-fullscreen .brand-edit-toolbar,
+.is-presentation-fullscreen .brand-edit-handle {
+  display: none;
+}

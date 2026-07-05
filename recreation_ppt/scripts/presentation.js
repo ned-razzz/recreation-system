@@ -135,11 +135,6 @@ const slideSources = [
     type: "content"
   },
   {
-    src: "./slides/04-02-quiz-emoji-movie-practice.html",
-    title: "이모티콘으로 영화 제목 맞추기 연습 문제",
-    type: "content"
-  },
-  {
     src: "./slides/04-02-quiz-emoji-movie-question-01.html",
     title: "이모티콘으로 영화 제목 맞추기 문제 1",
     type: "content"
@@ -150,31 +145,6 @@ const slideSources = [
     type: "content"
   },
   {
-    src: "./slides/04-03-quiz-instruction-01.html",
-    title: "지시문 찾아내기",
-    type: "content"
-  },
-  {
-    src: "./slides/04-03-quiz-instruction-description.html",
-    title: "지시문 찾아내기 설명",
-    type: "content"
-  },
-  {
-    src: "./slides/04-03-quiz-instruction-practice.html",
-    title: "지시문 찾아내기 연습 문제",
-    type: "content"
-  },
-  {
-    src: "./slides/04-03-quiz-instruction-question-01.html",
-    title: "지시문 찾아내기 문제 1",
-    type: "content"
-  },
-  {
-    src: "./slides/04-03-quiz-instruction-answer-01.html",
-    title: "지시문 찾아내기 정답 1",
-    type: "content"
-  },
-  {
     src: "./slides/04-04-quiz-lyrics-01.html",
     title: "가사 맞추기",
     type: "content"
@@ -182,11 +152,6 @@ const slideSources = [
   {
     src: "./slides/04-04-quiz-lyrics-description.html",
     title: "가사 맞추기 설명",
-    type: "content"
-  },
-  {
-    src: "./slides/04-04-quiz-lyrics-practice.html",
-    title: "가사 맞추기 연습 문제",
     type: "content"
   },
   {
@@ -278,6 +243,10 @@ let agendaLinks = [];
 const boundFrameDocuments = new WeakSet();
 const boundFrameWindows = new WeakSet();
 
+function isEditableBrandAnswerSlide(src) {
+  return /04-01-quiz-brand-answer-\d+\.html$/.test(src);
+}
+
 function renderSlides() {
   slidesContainer.replaceChildren();
 
@@ -290,20 +259,25 @@ function renderSlides() {
 
     const frame = document.createElement("iframe");
     frame.className = "slide-frame";
-    if (/04-01-quiz-brand-answer-\d+\.html$/.test(slideSource.src)) {
+    const isEditableFrame = isEditableBrandAnswerSlide(slideSource.src);
+    if (isEditableFrame) {
       frame.classList.add("slide-frame-editable");
     }
     frame.title = slideSource.title;
     frame.loading = slideIndex === 0 ? "eager" : "lazy";
     frame.setAttribute("scrolling", "no");
     frame.addEventListener("load", () => {
-      bindFrameControls(frame);
+      if (!isEditableFrame) {
+        bindFrameControls(frame);
+      }
     });
     frame.src = slideSource.src;
 
     slide.appendChild(frame);
     slidesContainer.appendChild(slide);
-    bindFrameControls(frame);
+    if (!isEditableFrame) {
+      bindFrameControls(frame);
+    }
   });
 
   slides = Array.from(slidesContainer.querySelectorAll(".slide"));
@@ -359,7 +333,7 @@ function createAgendaButton(label, slideIndex, level) {
 
 function isAgendaSubSlide(slide) {
   if (slide.dataset.type !== "content") return false;
-  return !/(설명|연습 문제|문제 \d+|정답 \d+)/.test(getSlideTitle(slide));
+  return !/(설명|문제 \d+|정답 \d+)/.test(getSlideTitle(slide));
 }
 
 function buildAgenda() {
@@ -438,6 +412,59 @@ function handleKeydown(event) {
   if (event.key === "Escape") setAgendaOpen(false);
 }
 
+function isKnownFrameWindow(source) {
+  return Array.from(slidesContainer.querySelectorAll(".slide-frame")).some((frame) => frame.contentWindow === source);
+}
+
+function broadcastFullscreenState() {
+  const isFullscreen = Boolean(document.fullscreenElement);
+  slidesContainer.querySelectorAll(".slide-frame-editable").forEach((frame) => {
+    frame.contentWindow?.postMessage({ type: "recreation-fullscreen-state", isFullscreen }, "*");
+  });
+}
+
+function handleFrameNavigationMessage(event) {
+  if (!event.data || event.data.type !== "recreation-slide-nav" || !isKnownFrameWindow(event.source)) {
+    return;
+  }
+
+  const payload = event.data;
+
+  if (payload.action === "fullscreen") {
+    document.documentElement.requestFullscreen?.();
+    return;
+  }
+
+  if (payload.action === "toggle-agenda") {
+    setAgendaOpen(!agendaOpen);
+    return;
+  }
+
+  if (payload.action === "close-agenda") {
+    setAgendaOpen(false);
+    return;
+  }
+
+  if (payload.action === "home") {
+    setSlide(0);
+    return;
+  }
+
+  if (payload.action === "end") {
+    setSlide(slides.length - 1);
+    return;
+  }
+
+  if (payload.action === "next") {
+    setSlide(index + 1);
+    return;
+  }
+
+  if (payload.action === "previous") {
+    setSlide(index - 1);
+  }
+}
+
 function bindFrameControls(frame) {
   try {
     const frameWindow = frame.contentWindow;
@@ -486,6 +513,8 @@ function bindControls() {
 
   window.addEventListener("wheel", handleWheel, { passive: false });
   window.addEventListener("keydown", handleKeydown);
+  window.addEventListener("message", handleFrameNavigationMessage);
+  document.addEventListener("fullscreenchange", broadcastFullscreenState);
 }
 
 function init() {
