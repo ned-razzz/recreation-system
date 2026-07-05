@@ -15,14 +15,89 @@ const slideSources = [
     type: "section"
   },
   {
+    src: "./slides/03-01-access-join-01.html",
+    title: "참여자 접속 방법",
+    type: "content"
+  },
+  {
+    src: "./slides/03-02-access-usage-01.html",
+    title: "시스템 사용 방법",
+    type: "content"
+  },
+  {
+    src: "./slides/03-03-access-team-01.html",
+    title: "팀 배정",
+    type: "content"
+  },
+  {
     src: "./slides/04-section-quiz.html",
     title: "퀴즈 게임",
     type: "section"
   },
   {
+    src: "./slides/04-01-quiz-brand-01.html",
+    title: "브랜드 맞추기",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie-01.html",
+    title: "이모티콘으로 영화 제목 맞추기",
+    type: "content"
+  },
+  {
+    src: "./slides/04-03-quiz-instruction-01.html",
+    title: "지시문 찾아내기",
+    type: "content"
+  },
+  {
+    src: "./slides/04-04-quiz-lyrics-01.html",
+    title: "가사 맞추기",
+    type: "content"
+  },
+  {
     src: "./slides/05-section-activity.html",
     title: "활동 게임",
     type: "section"
+  },
+  {
+    src: "./slides/05-01-activity-flip-01.html",
+    title: "판뒤집기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-02-activity-pingpong-01.html",
+    title: "탁구공 넣기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-03-activity-line-01.html",
+    title: "끝선 맞추기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-04-activity-snack-01.html",
+    title: "과자 따먹기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-05-activity-long-jump-01.html",
+    title: "뒤로 멀리뛰기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-06-activity-cola-cider-01.html",
+    title: "콜라사이다 맞추기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-07-activity-jump-rope-01.html",
+    title: "줄넘기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-08-activity-tug-01.html",
+    title: "줄다리기",
+    type: "content"
   },
   {
     src: "./slides/06-section-winner.html",

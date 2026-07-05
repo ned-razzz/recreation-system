@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>뒤로 멀리뛰기</title>
+  <link rel="stylesheet" href="../styles/common.css">
+  <style>
+.blank-panel {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: var(--faint-text);
+  font-size: var(--type-content-title);
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .blank-panel {
+    min-height: 420px;
+  }
+}
+  </style>
+</head>
+<body>
+  <section class="slide" data-kicker="Content">
+    <div class="header">
+      <h2>뒤로 멀리뛰기</h2>
+    </div>
+    <div class="content">
+      <div class="blank-panel"></div>
+    </div>
+  </section>
+</body>
+</html>
