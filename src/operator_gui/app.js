@@ -6,9 +6,16 @@ const participantRows = document.querySelector("#participantRows");
 const lastUpdated = document.querySelector("#lastUpdated");
 const startSessionButton = document.querySelector("#startSessionButton");
 const endSessionButton = document.querySelector("#endSessionButton");
+const teamForm = document.querySelector("#teamForm");
+const teamNameInput = document.querySelector("#teamNameInput");
+const addTeamButton = document.querySelector("#addTeamButton");
+const teamMessage = document.querySelector("#teamMessage");
+const teamList = document.querySelector("#teamList");
+const teamCount = document.querySelector("#teamCount");
 
 let socket;
 let reconnectTimer;
+let latestTeams = [];
 
 const sessionLabels = {
   ready: "준비 중",
@@ -48,12 +55,59 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+function setTeamMessage(message, isError = false) {
+  teamMessage.textContent = message;
+  teamMessage.classList.toggle("is-error", isError);
+}
+
+function teamOptionList(currentTeam) {
+  const unassignedSelected = currentTeam ? "" : " selected";
+  const teamOptions = latestTeams
+    .map((team) => {
+      const selected = team === currentTeam ? " selected" : "";
+      return `<option value="${escapeHtml(team)}"${selected}>${escapeHtml(team)}</option>`;
+    })
+    .join("");
+
+  return `<option value=""${unassignedSelected}>미배정</option>${teamOptions}`;
+}
+
+function renderTeams(teams) {
+  latestTeams = teams;
+  teamCount.textContent = `${teams.length}개 팀`;
+
+  if (!teams.length) {
+    teamList.textContent = "팀 없음";
+    return;
+  }
+
+  teamList.innerHTML = teams
+    .map(
+      (team) => `
+        <div class="team-item">
+          <span>${escapeHtml(team)}</span>
+          <button
+            class="small danger"
+            type="button"
+            data-team-delete="${escapeHtml(team)}"
+          >
+            삭제
+          </button>
+        </div>
+      `,
+    )
+    .join("");
+}
+
 function renderState(snapshot) {
   const participants = snapshot.participants || [];
   const session = snapshot.session || { status: "ready" };
+  const teams = snapshot.teams || [];
   const activeConnections = participants.filter(
     (participant) => participant.connection_status === "connected",
   ).length;
+
+  renderTeams(teams);
 
   sessionStatus.textContent = sessionLabels[session.status] || session.status;
   participantCount.textContent = String(participants.length);
@@ -78,7 +132,11 @@ function renderState(snapshot) {
           <td>${escapeHtml(participant.nickname)}</td>
           <td>${escapeHtml(participant.real_name || "-")}</td>
           <td><span class="badge ${escapeHtml(status)}">${escapeHtml(statusLabel)}</span></td>
-          <td>${escapeHtml(participant.team || "미배정")}</td>
+          <td>
+            <select class="team-select" data-participant-id="${escapeHtml(participant.participant_id)}">
+              ${teamOptionList(participant.team)}
+            </select>
+          </td>
           <td>${escapeHtml(participant.score ?? 0)}</td>
         </tr>
       `;
@@ -92,6 +150,69 @@ async function fetchSnapshot() {
     throw new Error("state_fetch_failed");
   }
   renderState(await response.json());
+}
+
+async function requestJson(path, options) {
+  const response = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({ detail: "request_failed" }));
+    throw new Error(detail.detail || "request_failed");
+  }
+
+  const payload = await response.json();
+  if (payload.state) {
+    renderState(payload.state);
+  }
+  return payload;
+}
+
+async function addTeam(name) {
+  addTeamButton.disabled = true;
+  setTeamMessage("");
+
+  try {
+    await requestJson("/api/teams", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+    teamForm.reset();
+  } catch (error) {
+    const message =
+      error.message === "team_duplicate"
+        ? "이미 등록된 팀입니다."
+        : error.message === "team_required"
+        ? "팀 이름을 입력하세요."
+        : "팀을 추가할 수 없습니다.";
+    setTeamMessage(message, true);
+  } finally {
+    addTeamButton.disabled = false;
+  }
+}
+
+async function deleteTeam(team) {
+  setTeamMessage("");
+  try {
+    await requestJson(`/api/teams/${encodeURIComponent(team)}`, {
+      method: "DELETE",
+    });
+  } catch (error) {
+    const message =
+      error.message === "unknown_team"
+        ? "이미 삭제된 팀입니다."
+        : "팀을 삭제할 수 없습니다.";
+    setTeamMessage(message, true);
+  }
+}
+
+async function assignParticipantTeam(participantId, team) {
+  await requestJson(`/api/participants/${encodeURIComponent(participantId)}/team`, {
+    method: "POST",
+    body: JSON.stringify({ team: team || null }),
+  });
 }
 
 function connectOperatorSocket() {
@@ -118,6 +239,36 @@ function connectOperatorSocket() {
 
 startSessionButton.addEventListener("click", () => sendCommand("start_session"));
 endSessionButton.addEventListener("click", () => sendCommand("end_session"));
+
+teamForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  addTeam(teamNameInput.value.trim());
+});
+
+teamList.addEventListener("click", (event) => {
+  const deleteButton = event.target.closest("[data-team-delete]");
+  if (!deleteButton) {
+    return;
+  }
+
+  deleteTeam(deleteButton.dataset.teamDelete);
+});
+
+participantRows.addEventListener("change", async (event) => {
+  const select = event.target.closest(".team-select");
+  if (!select) {
+    return;
+  }
+
+  select.disabled = true;
+  try {
+    await assignParticipantTeam(select.dataset.participantId, select.value);
+  } catch (error) {
+    await fetchSnapshot().catch(() => setConnectionState("조회 실패", "is-closed"));
+  } finally {
+    select.disabled = false;
+  }
+});
 
 fetchSnapshot().catch(() => setConnectionState("조회 실패", "is-closed"));
 connectOperatorSocket();

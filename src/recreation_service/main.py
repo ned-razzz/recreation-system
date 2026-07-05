@@ -36,6 +36,14 @@ class JoinRequest(BaseModel):
     participant_id: str | None = None
 
 
+class TeamCreateRequest(BaseModel):
+    name: str
+
+
+class ParticipantTeamRequest(BaseModel):
+    team: str | None = None
+
+
 def get_lan_ipv4_addresses() -> list[str]:
     addresses: list[str] = []
 
@@ -161,6 +169,7 @@ class RecreationState:
             "ended_at": None,
         }
         self._participants: dict[str, dict[str, Any]] = {}
+        self._teams: list[str] = []
 
     async def snapshot(self) -> dict[str, Any]:
         async with self._lock:
@@ -223,6 +232,48 @@ class RecreationState:
         async with self._lock:
             return participant_id in self._participants
 
+    async def add_team(self, name: str) -> dict[str, Any]:
+        normalized_name = name.strip()
+        if not normalized_name:
+            raise HTTPException(status_code=400, detail="team_required")
+
+        async with self._lock:
+            if normalized_name in self._teams:
+                raise HTTPException(status_code=409, detail="team_duplicate")
+
+            self._teams.append(normalized_name)
+            return self._snapshot_unlocked()
+
+    async def delete_team(self, name: str) -> dict[str, Any]:
+        async with self._lock:
+            if name not in self._teams:
+                raise HTTPException(status_code=404, detail="unknown_team")
+
+            self._teams.remove(name)
+            for participant in self._participants.values():
+                if participant["team"] == name:
+                    participant["team"] = None
+
+            return self._snapshot_unlocked()
+
+    async def set_participant_team(
+        self, participant_id: str, team: str | None
+    ) -> dict[str, Any]:
+        normalized_team = team.strip() if team else None
+        if team is not None and not normalized_team:
+            raise HTTPException(status_code=400, detail="team_required")
+
+        async with self._lock:
+            participant = self._participants.get(participant_id)
+            if not participant:
+                raise HTTPException(status_code=404, detail="unknown_participant")
+
+            if normalized_team is not None and normalized_team not in self._teams:
+                raise HTTPException(status_code=404, detail="unknown_team")
+
+            participant["team"] = normalized_team
+            return self._snapshot_unlocked()
+
     async def start_session(self) -> dict[str, Any]:
         async with self._lock:
             if self._session["status"] != "ended":
@@ -249,6 +300,7 @@ class RecreationState:
             "session": dict(self._session),
             "participants": participants,
             "participant_count": len(participants),
+            "teams": list(self._teams),
         }
 
     @staticmethod
@@ -386,6 +438,29 @@ async def join_participant(payload: JoinRequest) -> dict[str, Any]:
         "restored": restored,
         "state": snapshot,
     }
+
+
+@app.post("/api/teams")
+async def add_team(payload: TeamCreateRequest) -> dict[str, Any]:
+    snapshot = await state.add_team(payload.name)
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
+@app.delete("/api/teams/{team_name}")
+async def delete_team(team_name: str) -> dict[str, Any]:
+    snapshot = await state.delete_team(team_name)
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
+@app.post("/api/participants/{participant_id}/team")
+async def set_participant_team(
+    participant_id: str, payload: ParticipantTeamRequest
+) -> dict[str, Any]:
+    snapshot = await state.set_participant_team(participant_id, payload.team)
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
 
 
 @app.websocket("/ws/operator")

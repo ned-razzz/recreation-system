@@ -137,6 +137,30 @@ button,
   text-decoration: none;
 }
 
+input,
+select {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+input {
+  padding: 0 12px;
+}
+
+select {
+  padding: 0 34px 0 10px;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--green);
+  outline: 2px solid #cde8d8;
+}
+
 button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
@@ -184,6 +208,66 @@ button:disabled {
 .panel-heading span {
   color: var(--muted);
   font-size: 13px;
+}
+
+.team-panel {
+  margin-bottom: 18px;
+}
+
+.team-form {
+  display: grid;
+  grid-template-columns: 86px minmax(180px, 1fr) 104px;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 0;
+}
+
+.team-form label {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.form-message {
+  min-height: 20px;
+  margin: 10px 18px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.form-message.is-error {
+  color: var(--red);
+}
+
+.team-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.team-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f9faf8;
+  padding: 5px 6px 5px 12px;
+}
+
+.team-item span {
+  overflow-wrap: anywhere;
+}
+
+.small {
+  min-height: 30px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 .access-panel {
@@ -293,7 +377,7 @@ code {
 
 table {
   width: 100%;
-  min-width: 760px;
+  min-width: 840px;
   border-collapse: collapse;
 }
 
@@ -354,6 +438,10 @@ tr:last-child td {
   text-align: center;
 }
 
+.team-select {
+  width: 156px;
+}
+
 @media (max-width: 720px) {
   .app-shell {
     width: min(100% - 24px, 1120px);
@@ -371,6 +459,10 @@ tr:last-child td {
   }
 
   .access-content {
+    grid-template-columns: 1fr;
+  }
+
+  .team-form {
     grid-template-columns: 1fr;
   }
 

@@ -39,6 +39,27 @@
         </a>
       </section>
 
+      <section class="panel team-panel">
+        <div class="panel-heading">
+          <h2>팀 관리</h2>
+          <span id="teamCount">0개 팀</span>
+        </div>
+        <form class="team-form" id="teamForm">
+          <label for="teamNameInput">팀 이름</label>
+          <input
+            id="teamNameInput"
+            name="team_name"
+            type="text"
+            maxlength="24"
+            autocomplete="off"
+            required
+          />
+          <button class="primary" id="addTeamButton" type="submit">팀 추가</button>
+        </form>
+        <p class="form-message" id="teamMessage"></p>
+        <div class="team-list" id="teamList">팀 없음</div>
+      </section>
+
       <section class="panel">
         <div class="panel-heading">
           <h2>참가자 상태</h2>
