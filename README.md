@@ -84,7 +84,7 @@ GET /api/presentation/participant-access/qr.png
 
 ## 발표 PPT PDF 변환
 
-`recreation_ppt` HTML 슬라이드는 로컬 Chrome/Chromium을 사용해 16:9 PDF로 변환할 수 있다.
+`recreation_ppt` HTML 슬라이드는 `python3`와 로컬 Chrome/Chromium을 사용해 16:9 PDF로 변환할 수 있다.
 
 ```bash
 scripts/export_recreation_ppt_pdf.sh --output "Recreation Games.pdf"
