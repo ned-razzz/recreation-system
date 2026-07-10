@@ -35,7 +35,7 @@ const slideSources = [
     type: "section"
   },
   {
-    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-01.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-cover.html",
     title: "브랜드 맞추기",
     type: "content"
   },
@@ -125,7 +125,7 @@ const slideSources = [
     type: "content"
   },
   {
-    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-01.html",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-cover.html",
     title: "이모티콘으로 영화 제목 맞추기",
     type: "content"
   },
@@ -250,27 +250,27 @@ const slideSources = [
     type: "section"
   },
   {
-    src: "./slides/05-activity/05-01-activity-color-board-flip-01.html",
+    src: "./slides/05-activity/05-01-activity-color-board-flip-cover.html",
     title: "청홍판 뒤집기",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-02-activity-tongtong-goal-01.html",
+    src: "./slides/05-activity/05-02-activity-tongtong-goal-cover.html",
     title: "통통 골인!",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-03-activity-bottle-cap-curling-01.html",
+    src: "./slides/05-activity/05-03-activity-bottle-cap-curling-cover.html",
     title: "병뚜껑 컬링",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-04-activity-snack-01.html",
+    src: "./slides/05-activity/05-04-activity-snack-cover.html",
     title: "과자 따먹기",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-01.html",
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-cover.html",
     title: "가사 맞추기",
     type: "content"
   },
@@ -290,17 +290,17 @@ const slideSources = [
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-06-activity-long-jump-01.html",
+    src: "./slides/05-activity/05-06-activity-long-jump-cover.html",
     title: "뒤로 멀리뛰기",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-07-activity-jump-rope-01.html",
+    src: "./slides/05-activity/05-07-activity-jump-rope-cover.html",
     title: "줄넘기",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-08-activity-tug-01.html",
+    src: "./slides/05-activity/05-08-activity-tug-cover.html",
     title: "줄다리기",
     type: "content"
   },
