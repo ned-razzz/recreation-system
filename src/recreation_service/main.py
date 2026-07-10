@@ -617,7 +617,9 @@ async def user_activity_gui() -> FileResponse:
 
 @app.get("/operator")
 async def operator_gui() -> FileResponse:
-    return FileResponse(OPERATOR_GUI_DIR / "index.html")
+    return FileResponse(
+        OPERATOR_GUI_DIR / "index.html", headers={"Cache-Control": "no-store"}
+    )
 
 
 @app.get("/connect")

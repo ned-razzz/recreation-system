@@ -44,6 +44,7 @@ let latestTeams = [];
 let latestParticipants = [];
 let latestSessionStatus = "ready";
 let latestQuizCandidateId = "";
+let scoreParticipantSelectionOverride = "";
 
 const sessionLabels = {
   ready: "준비 중",
@@ -198,10 +199,21 @@ function renderScoreControls(participants, quiz, session) {
   const sessionActive = session.status === "active";
   const currentSelection = scoreParticipantSelect.value;
   const candidateId = quiz.candidate?.participant_id || "";
+  const overrideIsValid = participants.some(
+    (participant) => participant.participant_id === scoreParticipantSelectionOverride,
+  );
   const selectedParticipantId =
-    participants.some((participant) => participant.participant_id === currentSelection)
+    overrideIsValid
+      ? scoreParticipantSelectionOverride
+      : participants.some(
+          (participant) => participant.participant_id === currentSelection,
+        )
       ? currentSelection
       : candidateId || participants[0]?.participant_id || "";
+
+  if (!overrideIsValid) {
+    scoreParticipantSelectionOverride = "";
+  }
 
   scoreParticipantSelect.innerHTML = participantOptions(selectedParticipantId);
   scoreParticipantSelect.disabled = !sessionActive || !participants.length;
@@ -483,6 +495,7 @@ async function judgeCorrectCandidate() {
       (participant) => participant.participant_id === correctParticipantId,
     )
   ) {
+    scoreParticipantSelectionOverride = correctParticipantId;
     scoreParticipantSelect.value = correctParticipantId;
   }
 }
@@ -630,6 +643,10 @@ scoreForm.addEventListener("submit", (event) => {
   }
 
   addScore(scoreParticipantSelect.value, Number(scorePointsInput.value));
+});
+
+scoreParticipantSelect.addEventListener("change", () => {
+  scoreParticipantSelectionOverride = "";
 });
 
 scoreRows.addEventListener("click", (event) => {
