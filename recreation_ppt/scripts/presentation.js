@@ -484,6 +484,10 @@ const agendaToggle = document.getElementById("agendaToggle");
 const agendaPanel = document.getElementById("agendaPanel");
 const agendaClose = document.getElementById("agendaClose");
 const agendaList = document.getElementById("agendaList");
+const rankingToggle = document.getElementById("rankingToggle");
+const rankingDialog = document.getElementById("rankingDialog");
+const rankingDialogClose = document.getElementById("rankingDialogClose");
+const rankingDialogBody = document.getElementById("rankingDialogBody");
 const configuredApiBase = new URLSearchParams(window.location.search).get("apiBase");
 
 let slides = [];
@@ -502,6 +506,61 @@ function slideFrameSrc(src) {
   if (!configuredApiBase) return src;
   const separator = src.includes("?") ? "&" : "?";
   return `${src}${separator}apiBase=${encodeURIComponent(configuredApiBase)}`;
+}
+
+function getApiBase() {
+  if (configuredApiBase) return configuredApiBase.replace(/\/$/, "");
+  if (["http:", "https:"].includes(window.location.protocol)) return window.location.origin;
+  return "http://127.0.0.1:8000";
+}
+
+function setRankingStatus(message) {
+  const status = document.createElement("p");
+  status.className = "ranking-status";
+  status.textContent = message;
+  rankingDialogBody.replaceChildren(status);
+}
+
+function renderTeamRanking(teams) {
+  if (!teams.length) {
+    setRankingStatus("등록된 팀이 없습니다.");
+    return;
+  }
+
+  const table = document.createElement("table");
+  table.className = "ranking-table";
+  table.innerHTML = "<thead><tr><th>순위</th><th>팀명</th><th>점수</th></tr></thead>";
+  const body = document.createElement("tbody");
+
+  teams.forEach((team) => {
+    const row = document.createElement("tr");
+    const rank = document.createElement("td");
+    const name = document.createElement("td");
+    const score = document.createElement("td");
+    rank.textContent = `${team.rank}위`;
+    name.textContent = team.team;
+    score.textContent = `${Number(team.score).toLocaleString("ko-KR")}점`;
+    row.append(rank, name, score);
+    body.appendChild(row);
+  });
+
+  table.appendChild(body);
+  rankingDialogBody.replaceChildren(table);
+}
+
+async function loadCurrentTeamRanking() {
+  setRankingStatus("최신 팀 순위를 불러오는 중입니다.");
+  try {
+    const response = await fetch(`${getApiBase()}/api/presentation/state`, { cache: "no-store" });
+    if (!response.ok) throw new Error("team_ranking_unavailable");
+    const payload = await response.json();
+    const teams = [...(payload.scores?.teams || [])].sort(
+      (left, right) => left.rank - right.rank || left.team.localeCompare(right.team, "ko")
+    );
+    renderTeamRanking(teams);
+  } catch (error) {
+    setRankingStatus("팀 순위를 불러오지 못했습니다. recreation_service 연결을 확인하세요.");
+  }
 }
 
 function renderSlides() {
@@ -627,6 +686,7 @@ function buildAgenda() {
 
 function handleWheel(event) {
   if (window.matchMedia("(max-width: 900px)").matches) return;
+  if (rankingDialog.open) return;
   event.preventDefault();
   if (agendaOpen) {
     agendaList.scrollBy({
@@ -646,6 +706,10 @@ function handleWheel(event) {
 }
 
 function handleKeydown(event) {
+  if (rankingDialog.open) {
+    if (event.key === "Escape") rankingDialog.close();
+    return;
+  }
   if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "f") {
     event.preventDefault();
     document.documentElement.requestFullscreen?.();
@@ -744,6 +808,22 @@ function bindFrameControls(frame) {
 }
 
 function bindControls() {
+  rankingToggle.addEventListener("click", () => {
+    setAgendaOpen(false);
+    rankingDialog.showModal();
+    loadCurrentTeamRanking();
+  });
+
+  rankingDialogClose.addEventListener("click", () => {
+    rankingDialog.close();
+  });
+
+  rankingDialog.addEventListener("click", (event) => {
+    if (event.target === rankingDialog) rankingDialog.close();
+  });
+
+  rankingDialog.addEventListener("close", focusDeck);
+
   agendaToggle.addEventListener("click", () => {
     setAgendaOpen(!agendaOpen);
   });

@@ -191,6 +191,143 @@ h3 {
   text-align: center;
 }
 
+.ranking-nav {
+  position: fixed;
+  left: clamp(12px, 1.5vw, 24px);
+  bottom: clamp(22px, 2vw, 32px);
+  z-index: 30;
+}
+
+.ranking-toggle {
+  min-width: 96px;
+  height: 42px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--line));
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-ui);
+  color: var(--secondary);
+  font-size: var(--type-ui);
+  font-weight: 900;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+
+.ranking-toggle:hover,
+.ranking-toggle:focus-visible {
+  border-color: var(--primary);
+  background: var(--surface-tint);
+  outline: none;
+}
+
+.ranking-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 28px 90px rgba(31, 42, 68, 0.28);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.ranking-dialog::backdrop {
+  background: rgba(17, 31, 61, 0.38);
+  backdrop-filter: blur(4px);
+}
+
+.ranking-dialog-header {
+  padding: 22px 24px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ranking-dialog-eyebrow {
+  margin: 0 0 4px;
+  color: var(--primary);
+  font-size: var(--type-caption);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.ranking-dialog h2 {
+  margin: 0;
+  color: var(--secondary);
+  font-size: clamp(24px, 2.2vw, 34px);
+}
+
+.ranking-dialog-close {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-tint);
+  color: var(--secondary);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ranking-dialog-body {
+  max-height: calc(min(720px, 100dvh - 48px) - 104px);
+  padding: 18px 24px 24px;
+  overflow: auto;
+}
+
+.ranking-status {
+  margin: 0;
+  padding: 28px 12px;
+  color: var(--muted-text);
+  font-size: var(--type-small);
+  text-align: center;
+}
+
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-small);
+}
+
+.ranking-table th,
+.ranking-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.ranking-table th {
+  color: var(--muted-text);
+  font-size: var(--type-caption);
+  font-weight: 800;
+}
+
+.ranking-table th:first-child,
+.ranking-table td:first-child {
+  width: 72px;
+  text-align: center;
+}
+
+.ranking-table th:last-child,
+.ranking-table td:last-child {
+  width: 120px;
+  text-align: right;
+}
+
+.ranking-table td {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.ranking-table tbody tr:first-child td {
+  color: var(--secondary);
+  font-weight: 950;
+}
+
 .agenda-panel {
   position: fixed;
   right: clamp(12px, 1.5vw, 24px);
@@ -337,6 +474,8 @@ h3 {
   }
 
   .controls,
+  .ranking-nav,
+  .ranking-dialog,
   .agenda-panel,
   .progress {
     display: none;
@@ -370,6 +509,8 @@ h3 {
   }
 
   .deck > .controls,
+  .deck > .ranking-nav,
+  .deck > .ranking-dialog,
   .deck > .agenda-panel,
   .deck > .progress {
     display: none;

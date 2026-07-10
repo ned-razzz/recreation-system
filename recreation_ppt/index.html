@@ -13,6 +13,11 @@
     <nav class="controls" id="agendaToggle" aria-label="목차 열기" role="button" tabindex="0" aria-expanded="false" aria-controls="agendaPanel">
       <span class="counter" id="counter">0 / 0</span>
     </nav>
+    <nav class="ranking-nav" aria-label="팀 순위 메뉴">
+      <button class="ranking-toggle" id="rankingToggle" type="button" aria-haspopup="dialog" aria-controls="rankingDialog">
+        팀 순위
+      </button>
+    </nav>
     <aside class="agenda-panel" id="agendaPanel" aria-label="슬라이드 목차" aria-hidden="true">
       <div class="agenda-panel-header">
         <div class="agenda-panel-title">목차</div>
@@ -20,6 +25,16 @@
       </div>
       <div class="agenda-list" id="agendaList"></div>
     </aside>
+    <dialog class="ranking-dialog" id="rankingDialog" aria-labelledby="rankingDialogTitle">
+      <div class="ranking-dialog-header">
+        <div>
+          <p class="ranking-dialog-eyebrow">LIVE SCORE</p>
+          <h2 id="rankingDialogTitle">현재 팀 순위</h2>
+        </div>
+        <button class="ranking-dialog-close" id="rankingDialogClose" type="button" aria-label="팀 순위 닫기">×</button>
+      </div>
+      <div class="ranking-dialog-body" id="rankingDialogBody" aria-live="polite"></div>
+    </dialog>
     <div class="progress" aria-hidden="true"><span id="progress"></span></div>
   </main>
 
