@@ -6,12 +6,14 @@ import os
 import unittest
 from unittest.mock import patch
 
+from fastapi import HTTPException
 from starlette.requests import Request
 
 from src.recreation_service.main import (
     ConnectionManager,
     build_access_info,
     build_presentation_access_info,
+    build_presentation_team_ranking,
     get_configured_base_url,
 )
 
@@ -95,6 +97,52 @@ class AccessInfoTest(unittest.TestCase):
         ):
             with self.assertRaises(RuntimeError):
                 get_configured_base_url()
+
+
+class PresentationTeamRankingTest(unittest.TestCase):
+    def snapshot(self, status: str) -> dict[str, object]:
+        return {
+            "session": {"status": status},
+            "teams": ["소망팀", "사랑팀", "은혜팀"],
+            "participants": [
+                {"nickname": "다윗", "team": "사랑팀"},
+                {"nickname": "바울", "team": "은혜팀"},
+                {"nickname": "루디아", "team": "사랑팀"},
+            ],
+            "scores": {
+                "teams": [
+                    {"team": "사랑팀", "score": 1000, "rank": 1},
+                    {"team": "은혜팀", "score": 850, "rank": 2},
+                    {"team": "소망팀", "score": 720, "rank": 3},
+                ]
+            },
+        }
+
+    def test_ranking_is_available_after_session_ends(self) -> None:
+        response = build_presentation_team_ranking(
+            self.snapshot("ended")  # type: ignore[arg-type]
+        )
+
+        self.assertEqual(
+            response["rankings"],
+            [
+                {
+                    "rank": 1,
+                    "team": "사랑팀",
+                    "score": 1000,
+                    "nicknames": ["다윗", "루디아"],
+                },
+                {"rank": 2, "team": "은혜팀", "score": 850, "nicknames": ["바울"]},
+                {"rank": 3, "team": "소망팀", "score": 720, "nicknames": []},
+            ],
+        )
+
+    def test_ranking_is_blocked_before_session_ends(self) -> None:
+        with self.assertRaises(HTTPException) as raised:
+            build_presentation_team_ranking(self.snapshot("active"))  # type: ignore[arg-type]
+
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertEqual(raised.exception.detail, "session_not_ended")
 
 
 class ConnectionManagerTest(unittest.IsolatedAsyncioTestCase):

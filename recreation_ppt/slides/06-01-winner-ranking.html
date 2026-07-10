@@ -95,6 +95,14 @@
   font-weight: 800;
 }
 
+.team-nicknames {
+  color: var(--muted-text);
+  font-size: clamp(14px, 1.15vw, 19px);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .rank-first {
   z-index: 2;
   min-height: 74%;
@@ -189,22 +197,66 @@
     <main class="ranking" aria-label="팀 순위">
       <article class="rank-card rank-second" data-rank="2">
         <p class="rank-label">2위</p>
-        <p class="team-name" id="secondTeamName">은혜팀</p>
-        <p class="team-score" id="secondTeamScore">850점</p>
+        <p class="team-name" id="secondTeamName">-</p>
+        <p class="team-score" id="secondTeamScore">-</p>
+        <p class="team-nicknames" id="secondTeamNicknames">-</p>
       </article>
 
       <article class="rank-card rank-first" data-rank="1">
         <p class="rank-label">WINNER</p>
-        <p class="team-name" id="firstTeamName">사랑팀</p>
-        <p class="team-score" id="firstTeamScore">1,000점</p>
+        <p class="team-name" id="firstTeamName">-</p>
+        <p class="team-score" id="firstTeamScore">-</p>
+        <p class="team-nicknames" id="firstTeamNicknames">-</p>
       </article>
 
       <article class="rank-card rank-third" data-rank="3">
         <p class="rank-label">3위</p>
-        <p class="team-name" id="thirdTeamName">소망팀</p>
-        <p class="team-score" id="thirdTeamScore">720점</p>
+        <p class="team-name" id="thirdTeamName">-</p>
+        <p class="team-score" id="thirdTeamScore">-</p>
+        <p class="team-nicknames" id="thirdTeamNicknames">-</p>
       </article>
     </main>
   </section>
+  <script>
+const podium = [
+  { name: "firstTeamName", score: "firstTeamScore", nicknames: "firstTeamNicknames" },
+  { name: "secondTeamName", score: "secondTeamScore", nicknames: "secondTeamNicknames" },
+  { name: "thirdTeamName", score: "thirdTeamScore", nicknames: "thirdTeamNicknames" },
+];
+
+function getApiBase() {
+  const configuredApiBase = new URLSearchParams(window.location.search).get("apiBase");
+  if (configuredApiBase) return configuredApiBase.replace(/\/$/, "");
+  if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+    return window.location.origin;
+  }
+  return "http://127.0.0.1:8000";
+}
+
+function renderRanking(rankings = []) {
+  podium.forEach((fields, index) => {
+    const ranking = rankings[index];
+    document.getElementById(fields.name).textContent = ranking?.team || "-";
+    document.getElementById(fields.score).textContent = ranking
+      ? `${Number(ranking.score).toLocaleString("ko-KR")}점`
+      : "-";
+    document.getElementById(fields.nicknames).textContent = ranking?.nicknames?.length
+      ? ranking.nicknames.join(", ")
+      : "-";
+  });
+}
+
+async function loadRanking() {
+  renderRanking();
+  const response = await fetch(`${getApiBase()}/api/presentation/team-ranking`, {
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("team_ranking_unavailable");
+  const payload = await response.json();
+  renderRanking(payload.rankings);
+}
+
+loadRanking().catch(() => renderRanking());
+  </script>
 </body>
 </html>

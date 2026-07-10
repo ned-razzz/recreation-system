@@ -258,6 +258,31 @@ def build_presentation_state(snapshot: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def build_presentation_team_ranking(snapshot: dict[str, Any]) -> dict[str, Any]:
+    if snapshot["session"]["status"] != "ended":
+        raise HTTPException(status_code=409, detail="session_not_ended")
+
+    nicknames_by_team: dict[str, list[str]] = {
+        team: [] for team in snapshot["teams"]
+    }
+    for participant in snapshot["participants"]:
+        team = participant["team"]
+        if team:
+            nicknames_by_team.setdefault(team, []).append(participant["nickname"])
+
+    rankings = [
+        {
+            "rank": row["rank"],
+            "team": row["team"],
+            "score": row["score"],
+            "nicknames": nicknames_by_team.get(row["team"], []),
+        }
+        for row in snapshot["scores"]["teams"]
+    ]
+    rankings.sort(key=lambda row: (row["rank"], row["team"]))
+    return {"type": "team_ranking", "rankings": rankings}
+
+
 def build_qr_png_response(url: str) -> Response:
     qr_image = qrcode.make(url)
     buffer = io.BytesIO()
@@ -660,6 +685,11 @@ async def get_presentation_participant_access_qr(request: Request) -> Response:
 @app.get("/api/presentation/state")
 async def get_presentation_state() -> dict[str, Any]:
     return build_presentation_state(await state.snapshot())
+
+
+@app.get("/api/presentation/team-ranking")
+async def get_presentation_team_ranking() -> dict[str, Any]:
+    return build_presentation_team_ranking(await state.snapshot())
 
 
 @app.get("/api/qr")
