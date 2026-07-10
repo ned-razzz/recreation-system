@@ -310,6 +310,116 @@ const slideSources = [
     type: "content"
   },
   {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-02.html",
+    title: "가사 맞추기 문제 2",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-02.html",
+    title: "가사 맞추기 정답 2",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-03.html",
+    title: "가사 맞추기 문제 3",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-03.html",
+    title: "가사 맞추기 정답 3",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-04.html",
+    title: "가사 맞추기 문제 4",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-04.html",
+    title: "가사 맞추기 정답 4",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-05.html",
+    title: "가사 맞추기 문제 5",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-05.html",
+    title: "가사 맞추기 정답 5",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-06.html",
+    title: "가사 맞추기 문제 6",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-06.html",
+    title: "가사 맞추기 정답 6",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-07.html",
+    title: "가사 맞추기 문제 7",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-07.html",
+    title: "가사 맞추기 정답 7",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-08.html",
+    title: "가사 맞추기 문제 8",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-08.html",
+    title: "가사 맞추기 정답 8",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-09.html",
+    title: "가사 맞추기 문제 9",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-09.html",
+    title: "가사 맞추기 정답 9",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-10.html",
+    title: "가사 맞추기 문제 10",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-10.html",
+    title: "가사 맞추기 정답 10",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-11.html",
+    title: "가사 맞추기 문제 11",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-11.html",
+    title: "가사 맞추기 정답 11",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-12.html",
+    title: "가사 맞추기 문제 12",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-12.html",
+    title: "가사 맞추기 정답 12",
+    type: "content"
+  },
+  {
     src: "./slides/05-activity/05-06-activity-long-jump-cover.html",
     title: "뒤로 멀리뛰기",
     type: "content"

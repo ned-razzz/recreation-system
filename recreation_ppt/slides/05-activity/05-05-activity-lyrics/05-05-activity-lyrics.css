@@ -1,0 +1,51 @@
+.lyrics-panel {
+  position: relative;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(28px, 4vw, 64px);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.slide-label {
+  position: absolute;
+  top: clamp(24px, 2.5vw, 42px);
+  left: clamp(24px, 2.5vw, 42px);
+  color: var(--secondary);
+  font-size: var(--type-content-title);
+  font-weight: 900;
+}
+
+.lyrics-content {
+  width: min(100%, 1240px);
+  display: grid;
+  gap: clamp(28px, 3vw, 46px);
+  text-align: center;
+}
+
+.song-title {
+  margin: 0;
+  color: var(--primary);
+  font-size: clamp(30px, 3vw, 48px);
+  font-weight: 900;
+}
+
+.lyrics-lines {
+  display: grid;
+  gap: clamp(12px, 1.5vw, 22px);
+}
+
+.lyrics-lines p {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(34px, 3.4vw, 54px);
+  font-weight: 800;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+.answer .answer-line {
+  color: var(--secondary);
+}

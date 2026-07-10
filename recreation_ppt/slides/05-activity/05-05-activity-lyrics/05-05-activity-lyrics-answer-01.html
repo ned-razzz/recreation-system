@@ -5,35 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>가사 맞추기 정답 1</title>
   <link rel="stylesheet" href="../../../styles/common.css">
-  <style>
-.blank-panel {
-  height: 100%;
-  display: grid;
-  align-items: start;
-  justify-items: start;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  color: var(--faint-text);
-  font-size: var(--type-content-title);
-  font-weight: 800;
-  padding: clamp(24px, 2.5vw, 42px);
-}
-
-.slide-label {
-  color: var(--secondary);
-  font-size: var(--type-content-title);
-  font-weight: 900;
-  line-height: 1.2;
-  word-break: keep-all;
-}
-
-@media (max-width: 900px) {
-  .blank-panel {
-    min-height: 420px;
-  }
-}
-  </style>
+  <link rel="stylesheet" href="./05-05-activity-lyrics.css">
 </head>
 <body>
   <section class="slide" data-kicker="Content">
@@ -41,7 +13,10 @@
       <h2>가사 맞추기</h2>
     </div>
     <div class="content">
-      <div class="blank-panel"><div class="slide-label">정답 1</div></div>
+      <div class="lyrics-panel answer">
+        <div class="slide-label">정답 1</div>
+        <div class="lyrics-content"><p class="song-title">[풀은 마르고]</p><div class="lyrics-lines"><p>풀은 마르고 꽃은 시드나</p><p class="answer-line">(주의 말씀은 영원해) X 2</p></div></div>
+      </div>
     </div>
   </section>
 </body>
