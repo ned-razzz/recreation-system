@@ -1,0 +1,164 @@
+from __future__ import annotations
+
+import sqlite3
+import tempfile
+import threading
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from fastapi import HTTPException
+
+from src.recreation_db.repository import RecreationRepository
+
+
+class RecreationRepositoryTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.temporary_directory.name) / "recreation.sqlite3"
+        self.repository = RecreationRepository(self.db_path)
+
+    def tearDown(self) -> None:
+        self.temporary_directory.cleanup()
+
+    def test_database_uses_wal_and_required_indexes(self) -> None:
+        self.assertEqual(self.repository.health()["journal_mode"], "wal")
+
+        with sqlite3.connect(self.db_path) as connection:
+            indexes = {
+                row[0]
+                for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'index'"
+                )
+            }
+
+        self.assertIn("idx_participants_joined_at", indexes)
+        self.assertIn("idx_score_events_participant", indexes)
+
+    def test_snapshot_and_restore_with_150_participants(self) -> None:
+        self.repository.start_session()
+        first_participant_id = ""
+        for index in range(150):
+            participant, restored, _ = self.repository.join_participant(
+                f"참가자{index}", f"실명{index}", None
+            )
+            self.assertFalse(restored)
+            if index == 0:
+                first_participant_id = participant["participant_id"]
+
+        restarted_repository = RecreationRepository(self.db_path)
+        restored_participant, restored, snapshot = restarted_repository.join_participant(
+            "수정된 닉네임", "수정된 실명", first_participant_id
+        )
+
+        self.assertTrue(restored)
+        self.assertEqual(snapshot["participant_count"], 150)
+        self.assertEqual(restored_participant["nickname"], "수정된 닉네임")
+        self.assertEqual(restored_participant["real_name"], "수정된 실명")
+
+    def test_only_one_of_150_simultaneous_answers_is_accepted(self) -> None:
+        self.repository.start_session()
+        participant_ids = [
+            self.repository.join_participant(f"user-{index}", f"name-{index}", None)[0][
+                "participant_id"
+            ]
+            for index in range(150)
+        ]
+        self.repository.start_question()
+        barrier = threading.Barrier(len(participant_ids))
+
+        def submit(participant_id: str) -> tuple[str, str]:
+            barrier.wait(timeout=10)
+            try:
+                self.repository.submit_answer(participant_id)
+                return participant_id, "accepted"
+            except HTTPException as error:
+                return participant_id, str(error.detail)
+
+        with ThreadPoolExecutor(max_workers=len(participant_ids)) as executor:
+            results = list(executor.map(submit, participant_ids))
+
+        accepted_ids = [
+            participant_id
+            for participant_id, result in results
+            if result == "accepted"
+        ]
+        rejected_results = [result for _, result in results if result != "accepted"]
+        snapshot = self.repository.snapshot()
+
+        self.assertEqual(len(accepted_ids), 1)
+        self.assertEqual(set(rejected_results), {"candidate_already_selected"})
+        self.assertEqual(
+            snapshot["quiz"]["candidate"]["participant_id"], accepted_ids[0]
+        )
+
+        with sqlite3.connect(self.db_path) as connection:
+            accepted_count = connection.execute(
+                "SELECT COUNT(*) FROM quiz_answers WHERE accepted = 1"
+            ).fetchone()[0]
+        self.assertEqual(accepted_count, 1)
+
+    def test_reopened_question_accepts_a_new_candidate_after_wrong_answer(self) -> None:
+        self.repository.start_session()
+        first = self.repository.join_participant("first", "First", None)[0]
+        second = self.repository.join_participant("second", "Second", None)[0]
+        self.repository.start_question()
+        self.repository.submit_answer(first["participant_id"])
+        judged_snapshot = self.repository.judge_answer("wrong")
+        judged_first = next(
+            participant
+            for participant in judged_snapshot["participants"]
+            if participant["participant_id"] == first["participant_id"]
+        )
+        self.assertEqual(judged_first["wrong_limit_remaining"], 2)
+        self.repository.reopen_question()
+
+        snapshot = self.repository.submit_answer(second["participant_id"])
+
+        self.assertEqual(
+            snapshot["quiz"]["candidate"]["participant_id"],
+            second["participant_id"],
+        )
+        with sqlite3.connect(self.db_path) as connection:
+            accepted_count = connection.execute(
+                "SELECT COUNT(*) FROM quiz_answers WHERE accepted = 1"
+            ).fetchone()[0]
+        self.assertEqual(accepted_count, 2)
+
+    def test_legacy_unique_answer_index_is_removed_on_startup(self) -> None:
+        with sqlite3.connect(self.db_path) as connection:
+            connection.execute(
+                """
+                CREATE UNIQUE INDEX uq_quiz_answers_accepted_question
+                ON quiz_answers(question_number) WHERE accepted = 1
+                """
+            )
+
+        repository = RecreationRepository(self.db_path)
+        repository.start_session()
+        first = repository.join_participant("first", "First", None)[0]
+        second = repository.join_participant("second", "Second", None)[0]
+        repository.start_question()
+        repository.submit_answer(first["participant_id"])
+        repository.judge_answer("wrong")
+        repository.reopen_question()
+
+        snapshot = repository.submit_answer(second["participant_id"])
+
+        self.assertEqual(
+            snapshot["quiz"]["candidate"]["participant_id"],
+            second["participant_id"],
+        )
+        with sqlite3.connect(self.db_path) as connection:
+            legacy_index = connection.execute(
+                """
+                SELECT name FROM sqlite_master
+                WHERE type = 'index' AND name = ?
+                """,
+                ("uq_quiz_answers_accepted_question",),
+            ).fetchone()
+        self.assertIsNone(legacy_index)
+
+
+if __name__ == "__main__":
+    unittest.main()

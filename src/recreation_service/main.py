@@ -3,9 +3,15 @@ from __future__ import annotations
 import asyncio
 import io
 import ipaddress
+import json
+import logging
+import os
 import socket
 import sys
-from collections.abc import Awaitable
+import time
+from collections.abc import Awaitable, Callable
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -34,6 +40,9 @@ from recreation_db import RecreationRepository
 USER_GUI_DIR = SRC_DIR / "user_gui"
 OPERATOR_GUI_DIR = SRC_DIR / "operator_gui"
 USER_GUI_VERSION = "20260711-3"
+BROADCAST_COALESCE_SECONDS = 0.05
+WEBSOCKET_SEND_TIMEOUT_SECONDS = 2.0
+logger = logging.getLogger(__name__)
 
 
 class JoinRequest(BaseModel):
@@ -80,12 +89,13 @@ def get_lan_ipv4_addresses() -> list[str]:
         if address not in addresses:
             addresses.append(address)
 
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-            probe.connect(("8.8.8.8", 80))
-            add_address(probe.getsockname()[0])
-    except OSError:
-        pass
+    for target in ("192.0.2.1", "8.8.8.8"):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                probe.connect((target, 80))
+                add_address(probe.getsockname()[0])
+        except OSError:
+            continue
 
     try:
         hostname = socket.gethostname()
@@ -101,7 +111,13 @@ def get_lan_ipv4_addresses() -> list[str]:
         except ValueError:
             continue
 
-        if parsed.version == 4 and parsed.is_private and not parsed.is_loopback:
+        if (
+            parsed.version == 4
+            and not parsed.is_loopback
+            and not parsed.is_link_local
+            and not parsed.is_multicast
+            and not parsed.is_unspecified
+        ):
             private_addresses.append(address)
 
     return private_addresses
@@ -142,13 +158,17 @@ def build_access_info(request: Request) -> dict[str, Any]:
         build_url(scheme, address, request_port, user_path)
         for address in get_lan_ipv4_addresses()
     ]
-    recommended_user_url = (
-        request_user_url
-        if is_lan_reachable_host(request_host)
-        else lan_user_urls[0]
-        if lan_user_urls
-        else request_user_url
-    )
+    configured_base_url = get_configured_base_url()
+    if configured_base_url:
+        recommended_user_url = f"{configured_base_url}{user_path}"
+    else:
+        recommended_user_url = (
+            request_user_url
+            if is_lan_reachable_host(request_host)
+            else lan_user_urls[0]
+            if lan_user_urls
+            else request_user_url
+        )
 
     return {
         "recommended_user_url": recommended_user_url,
@@ -157,26 +177,42 @@ def build_access_info(request: Request) -> dict[str, Any]:
         "server_host": request_host,
         "server_port": request_port,
         "bind_host_required": "0.0.0.0",
+        "configured_base_url": configured_base_url,
     }
 
 
 def build_presentation_access_info(request: Request) -> dict[str, Any]:
     access_info = build_access_info(request)
-    scheme = request.url.scheme
-    request_host = request.url.hostname or "127.0.0.1"
-    request_port = request.url.port
+    participant_url = access_info["recommended_user_url"]
+    parsed_participant_url = urlparse(participant_url)
+    base_url = f"{parsed_participant_url.scheme}://{parsed_participant_url.netloc}"
 
     return {
         "type": "participant_access",
-        "participant_url": access_info["recommended_user_url"],
-        "qr_code_url": build_url(
-            scheme,
-            request_host,
-            request_port,
-            "/api/presentation/participant-access/qr.png",
-        ),
-        "connect_page_url": build_url(scheme, request_host, request_port, "/connect"),
+        "participant_url": participant_url,
+        "qr_code_url": f"{base_url}/api/presentation/participant-access/qr.png",
+        "connect_page_url": f"{base_url}/connect",
     }
+
+
+def get_configured_base_url() -> str | None:
+    raw_value = os.environ.get("RECREATION_BASE_URL", "").strip()
+    if not raw_value:
+        return None
+
+    value = raw_value.rstrip("/")
+    parsed = urlparse(value)
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.netloc
+        or parsed.path
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise RuntimeError(
+            "RECREATION_BASE_URL must be an http(s) origin without a path"
+        )
+    return value
 
 
 def build_presentation_state(snapshot: dict[str, Any]) -> dict[str, Any]:
@@ -238,150 +274,309 @@ class RecreationState:
         self._lock = asyncio.Lock()
         self._repository = RecreationRepository()
 
-    async def snapshot(self) -> dict[str, Any]:
+    async def _run(self, operation: Any, *args: Any) -> Any:
         async with self._lock:
-            return self._repository.snapshot()
+            return await asyncio.to_thread(operation, *args)
+
+    async def snapshot(self) -> dict[str, Any]:
+        return await self._run(self._repository.snapshot)
+
+    async def health(self) -> dict[str, Any]:
+        return await self._run(self._repository.health)
 
     async def join_participant(
         self, nickname: str, real_name: str, participant_id: str | None
     ) -> tuple[dict[str, Any], bool, dict[str, Any]]:
-        async with self._lock:
-            return self._repository.join_participant(
-                nickname, real_name, participant_id
-            )
+        return await self._run(
+            self._repository.join_participant, nickname, real_name, participant_id
+        )
 
     async def set_participant_connection(
         self, participant_id: str, connected: bool
     ) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.set_participant_connection(participant_id, connected)
+        return await self._run(
+            self._repository.set_participant_connection, participant_id, connected
+        )
 
     async def has_participant(self, participant_id: str) -> bool:
-        async with self._lock:
-            return self._repository.has_participant(participant_id)
+        return await self._run(self._repository.has_participant, participant_id)
 
     async def add_team(self, name: str) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.add_team(name)
+        return await self._run(self._repository.add_team, name)
 
     async def delete_team(self, name: str) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.delete_team(name)
+        return await self._run(self._repository.delete_team, name)
 
     async def set_participant_team(
         self, participant_id: str, team: str | None
     ) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.set_participant_team(participant_id, team)
+        return await self._run(self._repository.set_participant_team, participant_id, team)
 
     async def start_session(self) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.start_session()
+        return await self._run(self._repository.start_session)
 
     async def end_session(self) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.end_session()
+        return await self._run(self._repository.end_session)
 
     async def reset_session(self) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.reset_session()
+        return await self._run(self._repository.reset_session)
 
     async def start_question(self) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.start_question()
+        return await self._run(self._repository.start_question)
 
     async def reopen_question(self) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.reopen_question()
+        return await self._run(self._repository.reopen_question)
 
     async def submit_answer(self, participant_id: str) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.submit_answer(participant_id)
+        return await self._run(self._repository.submit_answer, participant_id)
 
     async def judge_answer(self, result: str) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.judge_answer(result)
+        return await self._run(self._repository.judge_answer, result)
 
     async def add_score(
         self, participant_id: str, points: int, reason: str | None
     ) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.add_score(participant_id, points, reason)
+        return await self._run(
+            self._repository.add_score, participant_id, points, reason
+        )
 
     async def update_score(
         self, score_id: str, points: int, reason: str | None
     ) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.update_score(score_id, points, reason)
+        return await self._run(self._repository.update_score, score_id, points, reason)
 
     async def confirm_mvp(self, participant_id: str) -> dict[str, Any]:
-        async with self._lock:
-            return self._repository.confirm_mvp(participant_id)
+        return await self._run(self._repository.confirm_mvp, participant_id)
+
+
+@dataclass(eq=False, slots=True)
+class ManagedConnection:
+    websocket: WebSocket
+    participant_id: str | None = None
+    send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    last_sequence: int = -1
 
 
 class ConnectionManager:
-    def __init__(self) -> None:
+    def __init__(
+        self, snapshot_provider: Callable[[], Awaitable[dict[str, Any]]]
+    ) -> None:
+        self._snapshot_provider = snapshot_provider
         self._lock = asyncio.Lock()
-        self._operators: set[WebSocket] = set()
-        self._users: dict[str, set[WebSocket]] = {}
+        self._operators: dict[WebSocket, ManagedConnection] = {}
+        self._users: dict[str, dict[WebSocket, ManagedConnection]] = {}
+        self._sequence = 0
+        self._pending_sequence: int | None = None
+        self._broadcast_task: asyncio.Task[None] | None = None
+        self._last_broadcast_duration_ms = 0.0
+        self._last_broadcast_failures = 0
 
     async def connect_operator(self, websocket: WebSocket) -> None:
         await websocket.accept()
         async with self._lock:
-            self._operators.add(websocket)
+            self._operators[websocket] = ManagedConnection(websocket)
 
     async def disconnect_operator(self, websocket: WebSocket) -> None:
         async with self._lock:
-            self._operators.discard(websocket)
+            self._operators.pop(websocket, None)
 
     async def connect_user(self, participant_id: str, websocket: WebSocket) -> None:
         await websocket.accept()
         async with self._lock:
-            self._users.setdefault(participant_id, set()).add(websocket)
+            self._users.setdefault(participant_id, {})[websocket] = ManagedConnection(
+                websocket, participant_id
+            )
 
-    async def disconnect_user(self, participant_id: str, websocket: WebSocket) -> None:
+    async def disconnect_user(self, participant_id: str, websocket: WebSocket) -> bool:
         async with self._lock:
             connections = self._users.get(participant_id)
             if not connections:
-                return
-            connections.discard(websocket)
+                return True
+            connections.pop(websocket, None)
             if not connections:
                 self._users.pop(participant_id, None)
+                return True
+            return False
 
-    async def broadcast_state(self, snapshot: dict[str, Any]) -> None:
-        await self._broadcast({"type": "state_snapshot", "payload": snapshot})
-
-    async def _broadcast(self, message: dict[str, Any]) -> None:
+    async def publish_state(self, snapshot: dict[str, Any]) -> int:
+        del snapshot
         async with self._lock:
-            targets = list(self._operators)
+            self._sequence += 1
+            sequence = self._sequence
+            self._pending_sequence = sequence
+            if self._broadcast_task is None or self._broadcast_task.done():
+                self._broadcast_task = asyncio.create_task(self._broadcast_loop())
+            return sequence
+
+    async def send_snapshot(
+        self, websocket: WebSocket, snapshot: dict[str, Any]
+    ) -> bool:
+        async with self._lock:
+            connection = self._find_connection(websocket)
+            sequence = self._sequence
+        if connection is None:
+            return False
+        message = json.dumps(
+            {"type": "state_snapshot", "payload": snapshot},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        return await self._send(connection, message, sequence, force=True)
+
+    async def send_message(self, websocket: WebSocket, message: dict[str, Any]) -> bool:
+        async with self._lock:
+            connection = self._find_connection(websocket)
+        if connection is None:
+            return False
+        encoded = json.dumps(message, ensure_ascii=False, separators=(",", ":"))
+        return await self._send(connection, encoded)
+
+    async def diagnostics(self) -> dict[str, Any]:
+        async with self._lock:
+            user_sockets = sum(len(items) for items in self._users.values())
+            return {
+                "operators": len(self._operators),
+                "participants": len(self._users),
+                "sockets": len(self._operators) + user_sockets,
+                "broadcast": {
+                    "pending": self._pending_sequence is not None,
+                    "last_duration_ms": round(self._last_broadcast_duration_ms, 2),
+                    "last_failures": self._last_broadcast_failures,
+                },
+            }
+
+    async def close(self) -> None:
+        async with self._lock:
+            task = self._broadcast_task
+            targets = list(self._operators.values())
             for connections in self._users.values():
-                targets.extend(connections)
+                targets.extend(connections.values())
+            self._operators.clear()
+            self._users.clear()
+            self._pending_sequence = None
+            self._broadcast_task = None
+        if task and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        await asyncio.gather(
+            *(connection.websocket.close(code=1001) for connection in targets),
+            return_exceptions=True,
+        )
 
-        stale: list[WebSocket] = []
-        for websocket in targets:
-            try:
-                await websocket.send_json(message)
-            except RuntimeError:
-                stale.append(websocket)
+    def _find_connection(self, websocket: WebSocket) -> ManagedConnection | None:
+        connection = self._operators.get(websocket)
+        if connection:
+            return connection
+        for connections in self._users.values():
+            connection = connections.get(websocket)
+            if connection:
+                return connection
+        return None
 
-        if stale:
+    async def _broadcast_loop(self) -> None:
+        while True:
+            await asyncio.sleep(BROADCAST_COALESCE_SECONDS)
             async with self._lock:
-                for websocket in stale:
-                    self._operators.discard(websocket)
-                    for connections in self._users.values():
-                        connections.discard(websocket)
+                sequence = self._pending_sequence
+                self._pending_sequence = None
+                if sequence is None:
+                    self._broadcast_task = None
+                    return
+            try:
+                snapshot = await self._snapshot_provider()
+            except Exception:
+                logger.exception("Unable to create a WebSocket state snapshot")
+                async with self._lock:
+                    self._last_broadcast_failures = -1
+                    self._broadcast_task = None
+                return
+            await self._broadcast_snapshot(sequence, snapshot)
+            async with self._lock:
+                if self._pending_sequence is None:
+                    self._broadcast_task = None
+                    return
+
+    async def _broadcast_snapshot(
+        self, sequence: int, snapshot: dict[str, Any]
+    ) -> None:
+        message = json.dumps(
+            {"type": "state_snapshot", "payload": snapshot},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        async with self._lock:
+            targets = list(self._operators.values())
+            for connections in self._users.values():
+                targets.extend(connections.values())
+
+        started_at = time.perf_counter()
+        results = await asyncio.gather(
+            *(self._send(target, message, sequence) for target in targets)
+        )
+        stale = [target for target, sent in zip(targets, results) if not sent]
+        duration_ms = (time.perf_counter() - started_at) * 1000
+
+        async with self._lock:
+            self._last_broadcast_duration_ms = duration_ms
+            self._last_broadcast_failures = len(stale)
+            for connection in stale:
+                self._operators.pop(connection.websocket, None)
+                if connection.participant_id:
+                    user_connections = self._users.get(connection.participant_id)
+                    if user_connections:
+                        user_connections.pop(connection.websocket, None)
+                        if not user_connections:
+                            self._users.pop(connection.participant_id, None)
+
+    async def _send(
+        self,
+        connection: ManagedConnection,
+        message: str,
+        sequence: int | None = None,
+        *,
+        force: bool = False,
+    ) -> bool:
+        try:
+            async with connection.send_lock:
+                if (
+                    sequence is not None
+                    and not force
+                    and sequence <= connection.last_sequence
+                ):
+                    return True
+                await asyncio.wait_for(
+                    connection.websocket.send_text(message),
+                    timeout=WEBSOCKET_SEND_TIMEOUT_SECONDS,
+                )
+                if sequence is not None:
+                    connection.last_sequence = max(
+                        connection.last_sequence, sequence
+                    )
+            return True
+        except (asyncio.TimeoutError, OSError, RuntimeError, WebSocketDisconnect):
+            return False
 
 
-app = FastAPI(title="Recreation System")
+state = RecreationState()
+connections = ConnectionManager(state.snapshot)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    get_configured_base_url()
+    try:
+        yield
+    finally:
+        await connections.close()
+
+
+app = FastAPI(title="Recreation System", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["GET"],
     allow_headers=["*"],
 )
-state = RecreationState()
-connections = ConnectionManager()
-
 app.mount("/user_static", StaticFiles(directory=USER_GUI_DIR), name="user_static")
 app.mount(
     "/operator_static", StaticFiles(directory=OPERATOR_GUI_DIR), name="operator_static"
@@ -390,7 +585,7 @@ app.mount(
 
 async def state_response(snapshot_task: Awaitable[dict[str, Any]]) -> dict[str, Any]:
     snapshot = await snapshot_task
-    await connections.broadcast_state(snapshot)
+    await connections.publish_state(snapshot)
     return {"state": snapshot}
 
 
@@ -435,6 +630,15 @@ async def get_state() -> dict[str, Any]:
     return await state.snapshot()
 
 
+@app.get("/api/health")
+async def get_health() -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "database": await state.health(),
+        "connections": await connections.diagnostics(),
+    }
+
+
 @app.get("/api/access-info")
 async def get_access_info(request: Request) -> dict[str, Any]:
     return build_access_info(request)
@@ -470,7 +674,7 @@ async def join_participant(payload: JoinRequest) -> dict[str, Any]:
     participant, restored, snapshot = await state.join_participant(
         payload.nickname, payload.real_name, payload.participant_id
     )
-    await connections.broadcast_state(snapshot)
+    await connections.publish_state(snapshot)
     return {
         "participant": participant,
         "restored": restored,
@@ -515,7 +719,7 @@ async def reopen_question() -> dict[str, Any]:
 @app.post("/api/quiz/answer")
 async def submit_answer(payload: AnswerRequest) -> dict[str, Any]:
     snapshot = await state.submit_answer(payload.participant_id)
-    await connections.broadcast_state(snapshot)
+    await connections.publish_state(snapshot)
     return {"accepted": True, "state": snapshot}
 
 
@@ -546,9 +750,7 @@ async def confirm_result(payload: MvpConfirmRequest) -> dict[str, Any]:
 @app.websocket("/ws/operator")
 async def operator_websocket(websocket: WebSocket) -> None:
     await connections.connect_operator(websocket)
-    await websocket.send_json(
-        {"type": "state_snapshot", "payload": await state.snapshot()}
-    )
+    await connections.send_snapshot(websocket, await state.snapshot())
 
     try:
         while True:
@@ -557,17 +759,20 @@ async def operator_websocket(websocket: WebSocket) -> None:
 
             if message_type == "start_session":
                 snapshot = await state.start_session()
-                await connections.broadcast_state(snapshot)
+                await connections.publish_state(snapshot)
             elif message_type == "end_session":
                 snapshot = await state.end_session()
-                await connections.broadcast_state(snapshot)
+                await connections.publish_state(snapshot)
             elif message_type == "ping":
-                await websocket.send_json({"type": "pong"})
+                await connections.send_message(websocket, {"type": "pong"})
             else:
-                await websocket.send_json(
+                await connections.send_message(
+                    websocket,
                     {"type": "error", "message": "unknown_operator_command"}
                 )
     except WebSocketDisconnect:
+        pass
+    finally:
         await connections.disconnect_operator(websocket)
 
 
@@ -581,14 +786,19 @@ async def user_websocket(websocket: WebSocket, participant_id: str) -> None:
 
     await connections.connect_user(participant_id, websocket)
     snapshot = await state.set_participant_connection(participant_id, connected=True)
-    await connections.broadcast_state(snapshot)
+    await connections.publish_state(snapshot)
 
     try:
         while True:
             message = await websocket.receive_json()
             if message.get("type") == "ping":
-                await websocket.send_json({"type": "pong"})
+                await connections.send_message(websocket, {"type": "pong"})
     except WebSocketDisconnect:
-        await connections.disconnect_user(participant_id, websocket)
-        snapshot = await state.set_participant_connection(participant_id, connected=False)
-        await connections.broadcast_state(snapshot)
+        pass
+    finally:
+        last_connection = await connections.disconnect_user(participant_id, websocket)
+        if last_connection:
+            snapshot = await state.set_participant_connection(
+                participant_id, connected=False
+            )
+            await connections.publish_state(snapshot)

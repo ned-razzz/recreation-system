@@ -12,6 +12,8 @@ from fastapi import HTTPException
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "recreation.sqlite3"
+SQLITE_TIMEOUT_SECONDS = 5.0
+WRONG_ANSWER_LIMIT = 2
 RESET_TABLES = (
     "result_confirmation",
     "score_events",
@@ -34,13 +36,19 @@ class RecreationRepository:
         with self._connect() as connection:
             return self._snapshot(connection)
 
+    def health(self) -> dict[str, Any]:
+        with self._connect() as connection:
+            connection.execute("SELECT 1").fetchone()
+            journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
+            return {"status": "ok", "journal_mode": journal_mode}
+
     def join_participant(
         self, nickname: str, real_name: str, participant_id: str | None
     ) -> tuple[dict[str, Any], bool, dict[str, Any]]:
         normalized_nickname = self._required_text(nickname, "nickname_required")
         normalized_real_name = self._required_text(real_name, "real_name_required")
 
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
 
             restored = False
@@ -94,7 +102,7 @@ class RecreationRepository:
     def set_participant_connection(
         self, participant_id: str, connected: bool
     ) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             participant = self._get_participant_row(connection, participant_id)
             if participant:
                 session = self._get_session(connection)
@@ -122,7 +130,7 @@ class RecreationRepository:
     def add_team(self, name: str) -> dict[str, Any]:
         normalized_name = self._required_text(name, "team_required")
 
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             if self._get_team_row(connection, normalized_name):
                 raise HTTPException(status_code=409, detail="team_duplicate")
@@ -134,7 +142,7 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def delete_team(self, name: str) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             if not self._get_team_row(connection, name):
                 raise HTTPException(status_code=404, detail="unknown_team")
@@ -153,7 +161,7 @@ class RecreationRepository:
             self._required_text(team, "team_required") if team is not None else None
         )
 
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             if not self._get_participant_row(connection, participant_id):
                 raise HTTPException(status_code=404, detail="unknown_participant")
@@ -170,7 +178,7 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def start_session(self) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             session = self._get_session(connection)
             if session["status"] != "ended":
                 now = self._now()
@@ -185,7 +193,7 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def end_session(self) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             now = self._now()
             connection.execute(
@@ -202,7 +210,7 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def reset_session(self) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             session = self._get_session(connection)
             if session["status"] != "ended":
                 raise HTTPException(status_code=409, detail="session_not_ended")
@@ -228,7 +236,7 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def start_question(self) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             quiz = self._get_quiz_state(connection)
             now = self._now()
@@ -246,7 +254,7 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def reopen_question(self) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             quiz = self._get_quiz_state(connection)
             if quiz["question_number"] < 1:
@@ -265,32 +273,37 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def submit_answer(self, participant_id: str) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             participant = self._get_participant_row(connection, participant_id)
             if not participant:
                 raise HTTPException(status_code=404, detail="unknown_participant")
 
-            quiz = self._get_quiz_state(connection)
-            if quiz["status"] != "accepting":
-                raise HTTPException(status_code=409, detail="answer_not_accepting")
-
             if self._wrong_limit_remaining(connection, participant_id) > 0:
                 raise HTTPException(status_code=409, detail="answer_blocked")
 
-            if quiz["candidate_participant_id"]:
-                raise HTTPException(status_code=409, detail="candidate_already_selected")
-
             now = self._now()
-            self._decrement_wrong_limits(connection)
-            connection.execute(
+            accepted = connection.execute(
                 """
                 UPDATE quiz_state
                 SET status = ?, candidate_participant_id = ?, candidate_received_at = ?
                 WHERE id = 1
+                    AND status = 'accepting'
+                    AND candidate_participant_id IS NULL
                 """,
                 ("candidate_selected", participant_id, now),
             )
+            if accepted.rowcount != 1:
+                quiz = self._get_quiz_state(connection)
+                detail = (
+                    "candidate_already_selected"
+                    if quiz["candidate_participant_id"]
+                    else "answer_not_accepting"
+                )
+                raise HTTPException(status_code=409, detail=detail)
+
+            question_number = self._get_quiz_state(connection)["question_number"]
+            self._decrement_wrong_limits(connection)
             connection.execute(
                 """
                 INSERT INTO quiz_answers (
@@ -298,7 +311,12 @@ class RecreationRepository:
                 )
                 VALUES (?, ?, ?, ?, 1)
                 """,
-                (f"QA-{uuid4().hex[:10].upper()}", quiz["question_number"], participant_id, now),
+                (
+                    f"QA-{uuid4().hex[:10].upper()}",
+                    question_number,
+                    participant_id,
+                    now,
+                ),
             )
             return self._snapshot(connection)
 
@@ -307,7 +325,7 @@ class RecreationRepository:
         if normalized_result not in {"correct", "wrong"}:
             raise HTTPException(status_code=400, detail="invalid_judgment")
 
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             quiz = self._get_quiz_state(connection)
             candidate_id = quiz["candidate_participant_id"]
@@ -337,12 +355,12 @@ class RecreationRepository:
                 connection.execute(
                     """
                     INSERT INTO wrong_limits (participant_id, remaining_attempts, updated_at)
-                    VALUES (?, 3, ?)
+                    VALUES (?, ?, ?)
                     ON CONFLICT(participant_id) DO UPDATE SET
                         remaining_attempts = excluded.remaining_attempts,
                         updated_at = excluded.updated_at
                     """,
-                    (candidate_id, now),
+                    (candidate_id, WRONG_ANSWER_LIMIT, now),
                 )
 
             return self._snapshot(connection)
@@ -350,7 +368,7 @@ class RecreationRepository:
     def add_score(
         self, participant_id: str, points: int, reason: str | None
     ) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             if not self._get_participant_row(connection, participant_id):
                 raise HTTPException(status_code=404, detail="unknown_participant")
@@ -377,7 +395,7 @@ class RecreationRepository:
     def update_score(
         self, score_id: str, points: int, reason: str | None
     ) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             existing = connection.execute(
                 "SELECT score_id FROM score_events WHERE score_id = ?",
@@ -397,7 +415,7 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def confirm_mvp(self, participant_id: str) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             if not self._get_participant_row(connection, participant_id):
                 raise HTTPException(status_code=404, detail="unknown_participant")
@@ -415,7 +433,13 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        connection = sqlite3.connect(self.db_path, timeout=SQLITE_TIMEOUT_SECONDS)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 5000")
+        connection.execute("PRAGMA journal_mode = WAL")
+        connection.execute("PRAGMA synchronous = NORMAL")
+        try:
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS session (
@@ -480,7 +504,21 @@ class RecreationRepository:
                     mvp_participant_id TEXT REFERENCES participants(participant_id),
                     confirmed_at TEXT
                 );
+
+                CREATE INDEX IF NOT EXISTS idx_participants_joined_at
+                    ON participants(joined_at, participant_id);
+                CREATE INDEX IF NOT EXISTS idx_score_events_participant
+                    ON score_events(participant_id);
+                CREATE INDEX IF NOT EXISTS idx_score_events_created_at
+                    ON score_events(created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_quiz_answers_question
+                    ON quiz_answers(question_number, participant_id);
                 """
+            )
+            # Older databases allowed only one accepted candidate per question.
+            # A reopened question must accept another candidate after a wrong answer.
+            connection.execute(
+                "DROP INDEX IF EXISTS uq_quiz_answers_accepted_question"
             )
             connection.execute(
                 """
@@ -497,13 +535,25 @@ class RecreationRepository:
                 VALUES (1, 0, 'idle', NULL, NULL, NULL, NULL, NULL)
                 """
             )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
 
     @contextmanager
-    def _connect(self) -> Iterator[sqlite3.Connection]:
-        connection = sqlite3.connect(self.db_path)
+    def _connect(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
+        connection = sqlite3.connect(
+            self.db_path,
+            timeout=SQLITE_TIMEOUT_SECONDS,
+        )
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 5000")
+        connection.execute("PRAGMA synchronous = NORMAL")
         try:
+            connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield connection
             connection.commit()
         except Exception:
