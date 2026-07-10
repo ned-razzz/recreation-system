@@ -245,43 +245,23 @@ const slideSources = [
     type: "content"
   },
   {
-    src: "./slides/04-04-quiz-lyrics/04-04-quiz-lyrics-01.html",
-    title: "가사 맞추기",
-    type: "content"
-  },
-  {
-    src: "./slides/04-04-quiz-lyrics/04-04-quiz-lyrics-description.html",
-    title: "가사 맞추기 설명",
-    type: "content"
-  },
-  {
-    src: "./slides/04-04-quiz-lyrics/04-04-quiz-lyrics-question-01.html",
-    title: "가사 맞추기 문제 1",
-    type: "content"
-  },
-  {
-    src: "./slides/04-04-quiz-lyrics/04-04-quiz-lyrics-answer-01.html",
-    title: "가사 맞추기 정답 1",
-    type: "content"
-  },
-  {
     src: "./slides/05-activity/05-section-activity.html",
     title: "활동 게임",
     type: "section"
   },
   {
-    src: "./slides/05-activity/05-01-activity-flip-01.html",
-    title: "판뒤집기",
+    src: "./slides/05-activity/05-01-activity-color-board-flip-01.html",
+    title: "청홍판 뒤집기",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-02-activity-pingpong-01.html",
-    title: "탁구공 넣기",
+    src: "./slides/05-activity/05-02-activity-tongtong-goal-01.html",
+    title: "통통 골인!",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-03-activity-line-01.html",
-    title: "끝선 맞추기",
+    src: "./slides/05-activity/05-03-activity-bottle-cap-curling-01.html",
+    title: "병뚜껑 컬링",
     type: "content"
   },
   {
@@ -290,13 +270,28 @@ const slideSources = [
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-05-activity-long-jump-01.html",
-    title: "뒤로 멀리뛰기",
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-01.html",
+    title: "가사 맞추기",
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-06-activity-cola-cider-01.html",
-    title: "콜라사이다 맞추기",
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-description.html",
+    title: "가사 맞추기 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-01.html",
+    title: "가사 맞추기 문제 1",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-01.html",
+    title: "가사 맞추기 정답 1",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-06-activity-long-jump-01.html",
+    title: "뒤로 멀리뛰기",
     type: "content"
   },
   {
