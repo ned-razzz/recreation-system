@@ -3,33 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Recreation Participant</title>
-    <link rel="stylesheet" href="/user_static/styles.css" />
+    <title>레크레이션 접속</title>
+    <link rel="stylesheet" href="/user_static/styles.css?v=20260711-3" />
   </head>
-  <body>
-    <main class="app-shell">
+  <body data-page="join">
+    <main class="app-shell join-page">
       <header class="topbar">
         <div>
-          <p class="eyebrow">user_gui</p>
+          <p class="eyebrow">RECREATION</p>
           <h1>레크레이션 참가</h1>
+          <p class="page-description">참가 정보를 입력하고 함께 시작하세요.</p>
         </div>
-        <div class="connection" id="socketState">연결 대기</div>
+        <div class="status-pill" id="sessionStatus">확인 중</div>
       </header>
 
-      <section class="join-panel" id="joinPanel">
+      <section class="hero-card" aria-hidden="true">
+        <span class="hero-mark">R</span>
+        <div>
+          <strong>즐거운 활동이 곧 시작됩니다</strong>
+          <span>실명은 운영 확인용으로만 표시됩니다.</span>
+        </div>
+      </section>
+
+      <section class="panel join-panel">
         <form id="joinForm">
-          <div class="join-fields">
-            <label for="nicknameInput">
-              닉네임
-              <input
-                id="nicknameInput"
-                name="nickname"
-                type="text"
-                autocomplete="nickname"
-                maxlength="24"
-                required
-              />
-            </label>
+          <div class="form-stack">
             <label for="realNameInput">
               실명
               <input
@@ -38,69 +36,28 @@
                 type="text"
                 autocomplete="name"
                 maxlength="24"
+                placeholder="실명을 입력하세요"
                 required
               />
             </label>
-            <button id="joinButton" type="submit">접속</button>
+            <label for="nicknameInput">
+              닉네임
+              <input
+                id="nicknameInput"
+                name="nickname"
+                type="text"
+                autocomplete="nickname"
+                maxlength="24"
+                placeholder="활동에서 사용할 이름"
+                required
+              />
+            </label>
+            <button id="joinButton" type="submit">접속하기</button>
           </div>
-          <p class="form-message" id="formMessage"></p>
+          <p class="form-message" id="formMessage" aria-live="polite"></p>
         </form>
       </section>
-
-      <section class="answer-panel" id="answerPanel" hidden>
-        <div>
-          <p class="eyebrow">answer</p>
-          <h2 id="answerState">정답 버튼 대기</h2>
-        </div>
-        <button id="answerButton" type="button">정답</button>
-        <p class="form-message" id="answerMessage"></p>
-      </section>
-
-      <section class="status-grid" aria-label="참가 상태">
-        <article class="metric">
-          <span>세션</span>
-          <strong id="sessionStatus">-</strong>
-        </article>
-        <article class="metric">
-          <span>참가자</span>
-          <strong id="nicknameStatus">-</strong>
-        </article>
-        <article class="metric">
-          <span>접속 상태</span>
-          <strong id="participantStatus">-</strong>
-        </article>
-        <article class="metric">
-          <span>내 점수</span>
-          <strong id="myScoreStatus">0</strong>
-        </article>
-        <article class="metric">
-          <span>팀 점수</span>
-          <strong id="teamScoreStatus">0</strong>
-        </article>
-      </section>
-
-      <section class="panel">
-        <h2>내 참가 정보</h2>
-        <dl>
-          <div>
-            <dt>참가자 ID</dt>
-            <dd id="participantId">-</dd>
-          </div>
-          <div>
-            <dt>닉네임</dt>
-            <dd id="participantNickname">-</dd>
-          </div>
-          <div>
-            <dt>실명</dt>
-            <dd id="participantRealName">-</dd>
-          </div>
-          <div>
-            <dt>팀</dt>
-            <dd id="participantTeam">미배정</dd>
-          </div>
-        </dl>
-      </section>
     </main>
-    <script src="/user_static/app.js" defer></script>
+    <script src="/user_static/app.js?v=20260711-3" defer></script>
   </body>
 </html>

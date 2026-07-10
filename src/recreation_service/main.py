@@ -33,6 +33,7 @@ from recreation_db import RecreationRepository
 
 USER_GUI_DIR = SRC_DIR / "user_gui"
 OPERATOR_GUI_DIR = SRC_DIR / "operator_gui"
+USER_GUI_VERSION = "20260711-3"
 
 
 class JoinRequest(BaseModel):
@@ -134,10 +135,11 @@ def build_access_info(request: Request) -> dict[str, Any]:
     scheme = request.url.scheme
     request_host = request.url.hostname or "127.0.0.1"
     request_port = request.url.port
-    request_user_url = build_url(scheme, request_host, request_port, "/user")
+    user_path = f"/user?v={USER_GUI_VERSION}"
+    request_user_url = build_url(scheme, request_host, request_port, user_path)
 
     lan_user_urls = [
-        build_url(scheme, address, request_port, "/user")
+        build_url(scheme, address, request_port, user_path)
         for address in get_lan_ipv4_addresses()
     ]
     recommended_user_url = (
@@ -399,7 +401,23 @@ async def root() -> RedirectResponse:
 
 @app.get("/user")
 async def user_gui() -> FileResponse:
-    return FileResponse(USER_GUI_DIR / "index.html")
+    return FileResponse(
+        USER_GUI_DIR / "index.html", headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.get("/user/lobby")
+async def user_lobby_gui() -> FileResponse:
+    return FileResponse(
+        USER_GUI_DIR / "lobby.html", headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.get("/user/activity")
+async def user_activity_gui() -> FileResponse:
+    return FileResponse(
+        USER_GUI_DIR / "activity.html", headers={"Cache-Control": "no-store"}
+    )
 
 
 @app.get("/operator")

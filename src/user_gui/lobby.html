@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>참가자 로비</title>
+    <link rel="stylesheet" href="/user_static/styles.css?v=20260711-3" />
+  </head>
+  <body data-page="lobby">
+    <main class="app-shell app-page">
+      <header class="topbar compact">
+        <div>
+          <p class="eyebrow">LOBBY</p>
+          <h1>참가자 로비</h1>
+        </div>
+        <div class="status-pill" id="socketState">연결 중</div>
+      </header>
+
+      <section class="profile-card">
+        <div class="avatar" id="profileInitial">-</div>
+        <div class="profile-copy">
+          <span>안녕하세요!</span>
+          <strong id="profileNickname">-</strong>
+          <small id="profileTeam">팀 미배정</small>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PROFILE</p>
+            <h2>내 정보</h2>
+          </div>
+          <span class="session-label" id="sessionStatus">-</span>
+        </div>
+        <dl class="info-list">
+          <div><dt>참가자 ID</dt><dd id="participantId">-</dd></div>
+          <div><dt>실명</dt><dd id="participantRealName">-</dd></div>
+          <div><dt>팀</dt><dd id="participantTeam">미배정</dd></div>
+          <div><dt>참가 상태</dt><dd id="participantStatus">-</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">NETWORK</p>
+            <h2>네트워크 상태</h2>
+          </div>
+        </div>
+        <div class="network-list">
+          <div><span>기기 네트워크</span><strong id="browserNetworkState">확인 중</strong></div>
+          <div><span>서버 연결</span><strong id="serverNetworkState">연결 중</strong></div>
+          <div><span>최근 업데이트</span><strong id="lastUpdatedAt">-</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">NICKNAME</p>
+            <h2>닉네임 수정</h2>
+          </div>
+        </div>
+        <form id="nicknameForm">
+          <label class="sr-only" for="nicknameInput">닉네임</label>
+          <div class="inline-form">
+            <input id="nicknameInput" maxlength="24" required />
+            <button id="nicknameButton" type="submit">저장</button>
+          </div>
+          <p class="form-message" id="nicknameMessage" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <nav class="bottom-nav" aria-label="참가자 메뉴">
+        <a class="is-active" href="/user/lobby" data-participant-link aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9h13v-9M9.5 19v-5h5v5" /></svg>
+          로비
+        </a>
+        <a href="/user/activity" data-participant-link>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="m10 8 6 4-6 4Z" /></svg>
+          활동
+        </a>
+      </nav>
+    </main>
+    <script src="/user_static/app.js?v=20260711-3" defer></script>
+  </body>
+</html>

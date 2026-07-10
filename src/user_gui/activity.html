@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>레크레이션 활동</title>
+    <link rel="stylesheet" href="/user_static/styles.css?v=20260711-3" />
+  </head>
+  <body data-page="activity">
+    <main class="app-shell app-page">
+      <header class="topbar compact">
+        <div>
+          <p class="eyebrow">ACTIVITY</p>
+          <h1>레크레이션 활동</h1>
+        </div>
+        <div class="status-pill" id="socketState">연결 중</div>
+      </header>
+
+      <section class="participant-strip">
+        <div><span id="participantNickname">-</span><small id="participantId">-</small></div>
+        <span class="session-label" id="sessionStatus">-</span>
+      </section>
+
+      <section class="answer-card">
+        <div class="question-state">
+          <span>현재 문제</span>
+          <strong id="answerState">대기</strong>
+        </div>
+        <button id="answerButton" type="button" disabled>정답</button>
+        <p class="answer-message" id="answerMessage" aria-live="polite">정답 버튼 대기 중입니다.</p>
+      </section>
+
+      <section class="score-grid" aria-label="현재 점수">
+        <article class="score-card primary">
+          <span>내 점수</span>
+          <strong><b id="myScore">0</b>점</strong>
+          <small id="myRank">순위 -</small>
+        </article>
+        <article class="score-card">
+          <span id="teamName">소속 팀</span>
+          <strong><b id="teamScore">0</b>점</strong>
+          <small id="teamRank">순위 -</small>
+        </article>
+      </section>
+
+      <section class="panel ranking-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">RANKING</p>
+            <h2>개인 순위</h2>
+          </div>
+          <span>TOP 5</span>
+        </div>
+        <ol class="ranking-list" id="participantRanking"></ol>
+        <div class="my-ranking" id="myParticipantRanking" hidden></div>
+      </section>
+
+      <section class="panel ranking-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">TEAM RANKING</p>
+            <h2>팀 순위</h2>
+          </div>
+          <span>TOP 5</span>
+        </div>
+        <ol class="ranking-list" id="teamRanking"></ol>
+        <div class="my-ranking" id="myTeamRanking" hidden></div>
+      </section>
+
+      <nav class="bottom-nav" aria-label="참가자 메뉴">
+        <a href="/user/lobby" data-participant-link>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9h13v-9M9.5 19v-5h5v5" /></svg>
+          로비
+        </a>
+        <a class="is-active" href="/user/activity" data-participant-link aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="m10 8 6 4-6 4Z" /></svg>
+          활동
+        </a>
+      </nav>
+    </main>
+    <script src="/user_static/app.js?v=20260711-3" defer></script>
+  </body>
+</html>
