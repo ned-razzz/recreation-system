@@ -255,8 +255,18 @@ const slideSources = [
     type: "content"
   },
   {
+    src: "./slides/05-activity/05-01-activity-color-board-flip-description.html",
+    title: "청홍판 뒤집기 설명",
+    type: "content"
+  },
+  {
     src: "./slides/05-activity/05-02-activity-tongtong-goal-cover.html",
     title: "통통 골인!",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-02-activity-tongtong-goal-description.html",
+    title: "통통 골인! 설명",
     type: "content"
   },
   {
@@ -265,8 +275,18 @@ const slideSources = [
     type: "content"
   },
   {
+    src: "./slides/05-activity/05-03-activity-bottle-cap-curling-description.html",
+    title: "병뚜껑 컬링 설명",
+    type: "content"
+  },
+  {
     src: "./slides/05-activity/05-04-activity-snack-cover.html",
     title: "과자 따먹기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-04-activity-snack-description.html",
+    title: "과자 따먹기 설명",
     type: "content"
   },
   {
@@ -295,13 +315,28 @@ const slideSources = [
     type: "content"
   },
   {
+    src: "./slides/05-activity/05-06-activity-long-jump-description.html",
+    title: "뒤로 멀리뛰기 설명",
+    type: "content"
+  },
+  {
     src: "./slides/05-activity/05-07-activity-jump-rope-cover.html",
     title: "줄넘기",
     type: "content"
   },
   {
+    src: "./slides/05-activity/05-07-activity-jump-rope-description.html",
+    title: "줄넘기 설명",
+    type: "content"
+  },
+  {
     src: "./slides/05-activity/05-08-activity-tug-cover.html",
     title: "줄다리기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-08-activity-tug-description.html",
+    title: "줄다리기 설명",
     type: "content"
   },
   {

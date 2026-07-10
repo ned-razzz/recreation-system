@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>병뚜껑 컬링 설명</title>
+  <link rel="stylesheet" href="../../styles/common.css">
+  <style>
+.description-panel { height: 100%; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: clamp(28px, 3vw, 52px); }
+.description-content { width: min(100%, 1240px); display: grid; gap: clamp(32px, 4vw, 64px); justify-items: center; text-align: center; }
+.slide-label { color: var(--secondary); font-size: var(--type-content-title); font-weight: 900; }
+.rule-list { display: grid; gap: clamp(22px, 2.4vw, 36px); margin: 0; padding: 0; list-style: none; }
+.rule-list li { color: var(--text); font-size: clamp(30px, 2.8vw, 50px); font-weight: 800; line-height: 1.4; word-break: keep-all; }
+.description-panel { position: relative; place-items: center; }
+.description-content { width: min(100%, 1240px); height: auto; justify-items: stretch; text-align: left; }
+.slide-label { position: absolute; top: clamp(28px, 3vw, 52px); left: clamp(28px, 3vw, 52px); }
+.rule-list { width: fit-content; max-width: 100%; place-self: center; text-align: left; }
+  </style>
+</head>
+<body>
+  <section class="slide" data-kicker="Content">
+    <div class="header"><h2>병뚜껑 컬링</h2></div>
+    <div class="content">
+      <div class="description-panel">
+        <div class="description-content">
+          <div class="slide-label">게임 설명</div>
+          <ul class="rule-list">
+            <li>병뚜껑을 튕겨 책상 끝선에 딱 맞춰라!</li>
+            <li>가장 근접하게 맞춘 팀이 승리!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
