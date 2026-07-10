@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
-  --bg: #f7f5ef;
+  --bg: #ecefe9;
+  --app-bg: #f7f5ef;
   --surface: #ffffff;
   --ink: #1f211d;
   --muted: #72756e;
@@ -8,53 +9,63 @@
   --green: #19724c;
   --green-dark: #105a3a;
   --red: #bf3d35;
-  --amber: #9b6800;
-  --blue: #2f5f98;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
+
 body {
-  margin: 0;
   min-width: 320px;
+  margin: 0;
   background: var(--bg);
   color: var(--ink);
   font-family:
     Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* 화면 폭과 관계없이 참가자 화면은 모바일 앱 너비를 유지한다. */
 .app-shell {
-  width: min(760px, calc(100% - 28px));
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 24px 0 40px;
+  padding: max(16px, env(safe-area-inset-top)) 16px
+    max(32px, env(safe-area-inset-bottom));
+  background: var(--app-bg);
+  box-shadow: 0 0 32px rgb(31 33 29 / 8%);
 }
 
 .topbar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  padding: 18px 0;
+  gap: 12px;
+  padding: 8px 0 18px;
+}
+
+.topbar > div:first-child {
+  min-width: 0;
 }
 
 .eyebrow {
-  margin: 0 0 6px;
+  margin: 0 0 5px;
   color: var(--green);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 h1,
 h2 {
   margin: 0;
-  letter-spacing: 0;
 }
 
 h1 {
-  font-size: 28px;
+  font-size: 25px;
   line-height: 1.2;
 }
 
@@ -63,13 +74,15 @@ h2 {
 }
 
 .connection {
-  min-width: 96px;
+  flex: 0 0 auto;
+  min-width: 80px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
   background: var(--surface);
-  padding: 9px 12px;
+  padding: 8px 11px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -88,76 +101,69 @@ h2 {
 .metric,
 .panel {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--surface);
 }
 
-.join-panel {
-  padding: 18px;
+.join-panel,
+.answer-panel,
+.panel {
+  padding: 16px;
+}
+
+.join-fields,
+.answer-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
 .answer-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px;
-  align-items: center;
-  gap: 14px;
   margin-top: 12px;
-  padding: 18px;
 }
 
 .answer-panel[hidden] {
   display: none;
 }
 
-.answer-panel .form-message {
-  grid-column: 1 / -1;
-  margin-top: 0;
-}
-
 #answerButton {
-  min-height: 64px;
+  min-height: 72px;
   font-size: 22px;
 }
 
 label {
   display: block;
-  margin-bottom: 8px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 
-.join-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 104px;
-  align-items: end;
-  gap: 10px;
-}
-
 input {
-  min-height: 44px;
   width: 100%;
+  min-height: 48px;
+  margin-top: 7px;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0 12px;
+  border-radius: 10px;
+  padding: 0 13px;
   color: var(--ink);
   font: inherit;
 }
 
 input:focus {
   border-color: var(--green);
-  outline: 2px solid #cde8d8;
+  outline: 3px solid #cde8d8;
 }
 
 button {
-  min-height: 44px;
+  min-height: 48px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--green);
   color: #fff;
   font: inherit;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 button:hover:not(:disabled) {
@@ -170,10 +176,10 @@ button:disabled {
 }
 
 .form-message {
-  min-height: 20px;
-  margin: 10px 0 0;
+  min-height: 18px;
+  margin: 9px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .form-message.is-error {
@@ -182,72 +188,79 @@ button:disabled {
 
 .status-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
 }
 
 .metric {
-  min-height: 96px;
-  padding: 16px;
+  min-width: 0;
+  min-height: 91px;
+  padding: 14px;
+}
+
+.metric:last-child {
+  grid-column: 1 / -1;
 }
 
 .metric span {
   display: block;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .metric strong {
   display: block;
-  margin-top: 12px;
-  font-size: 22px;
-  line-height: 1.1;
+  margin-top: 10px;
+  font-size: 20px;
+  line-height: 1.15;
   overflow-wrap: anywhere;
-}
-
-.panel {
-  padding: 18px;
 }
 
 dl {
   display: grid;
-  gap: 12px;
-  margin: 16px 0 0;
+  gap: 0;
+  margin: 13px 0 0;
 }
 
 dl div {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
 }
 
 dt {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 dd {
+  min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+  font-size: 14px;
   font-weight: 700;
+  text-align: right;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 359px) {
   .app-shell {
-    width: min(100% - 24px, 760px);
-    padding-top: 14px;
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
-  .topbar {
-    align-items: flex-start;
-    flex-direction: column;
+  h1 {
+    font-size: 23px;
   }
 
-  .status-grid,
-  .join-fields,
-  .answer-panel,
-  dl div {
-    grid-template-columns: 1fr;
+  .status-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .metric:last-child {
+    grid-column: auto;
   }
 }
