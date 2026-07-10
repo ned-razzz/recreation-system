@@ -6,22 +6,15 @@
   <title>통통 골인!</title>
   <link rel="stylesheet" href="../../styles/common.css">
   <style>
-.blank-panel {
+.cover-image {
+  width: 100%;
   height: 100%;
-  display: grid;
-  place-items: center;
-  border: 1px dashed var(--line);
+  min-height: 0;
+  display: block;
+  object-fit: cover;
+  object-position: center;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  color: var(--faint-text);
-  font-size: var(--type-content-title);
-  font-weight: 800;
-}
-
-@media (max-width: 900px) {
-  .blank-panel {
-    min-height: 420px;
-  }
 }
   </style>
 </head>
@@ -31,7 +24,7 @@
       <h2>통통 골인!</h2>
     </div>
     <div class="content">
-      <div class="blank-panel"></div>
+      <img class="cover-image" src="../../assets/game_cover/tongtong_goal_game.png" alt="통통 골인 게임 표지">
     </div>
   </section>
 </body>

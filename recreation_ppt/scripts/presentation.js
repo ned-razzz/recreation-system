@@ -325,18 +325,8 @@ const slideSources = [
     type: "content"
   },
   {
-    src: "./slides/05-activity/05-07-activity-jump-rope-description.html",
-    title: "줄넘기 설명",
-    type: "content"
-  },
-  {
     src: "./slides/05-activity/05-08-activity-tug-cover.html",
     title: "줄다리기",
-    type: "content"
-  },
-  {
-    src: "./slides/05-activity/05-08-activity-tug-description.html",
-    title: "줄다리기 설명",
     type: "content"
   },
   {
