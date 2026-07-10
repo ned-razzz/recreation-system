@@ -3,116 +3,93 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Recreation Operator</title>
-    <link rel="stylesheet" href="/operator_static/styles.css" />
+    <title>레크레이션 운영 센터</title>
+    <link rel="stylesheet" href="/operator_static/styles.css?v=20260711-3" />
   </head>
   <body>
     <main class="app-shell">
       <header class="topbar">
-        <div>
-          <p class="eyebrow">operator_gui</p>
-          <h1>레크레이션 운영</h1>
+        <div class="brand-block">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <div>
+            <p class="eyebrow">RECREATION CONTROL</p>
+            <h1>운영 센터</h1>
+            <p class="header-description">참가자와 경기 흐름을 한곳에서 관리하세요.</p>
+          </div>
         </div>
         <div class="connection" id="connectionState">연결 대기</div>
       </header>
 
       <nav class="page-tabs" aria-label="운영 메뉴">
-        <a class="page-tab" href="#home" data-page-link="home">Home</a>
+        <a class="page-tab" href="#home" data-page-link="home"><span class="tab-icon" aria-hidden="true">⌂</span>대시보드</a>
         <a class="page-tab" href="#participants" data-page-link="participants">
-          참가자 · 팀
+          <span class="tab-icon" aria-hidden="true">●</span>참가자 · 팀
         </a>
-        <a class="page-tab" href="#game" data-page-link="game">점수 · 퀴즈 · 결과</a>
+        <a class="page-tab" href="#game" data-page-link="game"><span class="tab-icon" aria-hidden="true">◆</span>게임 운영</a>
+        <a class="page-tab" href="#results" data-page-link="results"><span class="tab-icon" aria-hidden="true">★</span>순위 선정</a>
       </nav>
 
       <section class="page is-active" data-page="home" aria-labelledby="homeTitle">
         <div class="page-heading">
-          <h2 id="homeTitle">Home</h2>
-          <span id="lastUpdated">-</span>
+          <div><h2 id="homeTitle">운영 현황</h2></div>
+          <span class="updated-at">최근 업데이트 <strong id="lastUpdated">-</strong></span>
         </div>
 
-        <section class="status-grid" aria-label="운영 상태">
-          <article class="metric">
-            <span>세션</span>
-            <strong id="sessionStatus">-</strong>
-          </article>
-          <article class="metric">
-            <span>참가자</span>
-            <strong id="participantCount">0</strong>
-          </article>
-          <article class="metric">
-            <span>접속 중</span>
-            <strong id="connectedCount">0</strong>
-          </article>
-          <article class="metric">
-            <span>퀴즈</span>
-            <strong id="quizStatus">-</strong>
-          </article>
-        </section>
-
-        <section class="toolbar" aria-label="세션 조작">
-          <button class="primary" id="startSessionButton" type="button">세션 시작</button>
-          <button class="danger" id="endSessionButton" type="button" disabled>세션 종료</button>
-          <button class="secondary" id="resetSessionButton" type="button" disabled>
-            세션 초기화
-          </button>
-          <a
-            class="button-link secondary is-disabled"
-            id="participantAccessLink"
-            href="/connect"
-            target="_blank"
-            rel="noreferrer"
-            aria-disabled="true"
-          >
-            참가자 접속 안내
-          </a>
-        </section>
-        <p class="form-message home-message" id="sessionMessage"></p>
-
-        <section class="home-grid" aria-label="전체 요약">
-          <article class="panel">
-            <div class="panel-heading">
-              <h2>팀 현황</h2>
-              <span id="homeTeamCount">0개 팀</span>
-            </div>
-            <div class="summary-list" id="homeTeamSummary">팀 없음</div>
-          </article>
-          <article class="panel">
-            <div class="panel-heading">
-              <h2>참가자 현황</h2>
-              <span>읽기 전용</span>
-            </div>
-            <div class="summary-list" id="homeParticipantSummary">참가자 없음</div>
-          </article>
-          <article class="panel">
-            <div class="panel-heading">
-              <h2>경기 현황</h2>
-              <span id="homeQuestionNumber">문제 없음</span>
-            </div>
-            <dl class="status-list readonly-status">
-              <div>
-                <dt>정답 기회</dt>
-                <dd id="homeCandidateInfo">대상자 없음</dd>
+        <div class="home-sections">
+          <section class="home-section" aria-labelledby="statusSummaryTitle">
+            <header class="home-section-header">
+              <h2 id="statusSummaryTitle">상태 요약</h2>
+              <p>현재 세션과 참가자 접속 상태를 확인합니다.</p>
+            </header>
+            <div class="home-section-body">
+              <div class="status-grid" aria-label="운영 상태">
+                <article class="metric metric-session">
+                  <span>세션</span>
+                  <strong id="sessionStatus">-</strong>
+                </article>
+                <article class="metric metric-participants">
+                  <span>참가자</span>
+                  <strong id="participantCount">0</strong>
+                </article>
+                <article class="metric metric-connected">
+                  <span>접속 중</span>
+                  <strong id="connectedCount">0</strong>
+                </article>
               </div>
-              <div>
-                <dt>우승 팀</dt>
-                <dd id="homeWinningTeam">우승 팀 없음</dd>
-              </div>
-            </dl>
-          </article>
-          <article class="panel">
-            <div class="panel-heading">
-              <h2>최근 점수</h2>
-              <span>읽기 전용</span>
             </div>
-            <div class="summary-list" id="homeScoreSummary">점수 이력 없음</div>
-          </article>
-        </section>
+          </section>
+
+          <section class="home-section" aria-labelledby="sessionControlTitle">
+            <header class="home-section-header">
+              <h2 id="sessionControlTitle">세션 제어</h2>
+              <p>세션을 시작한 뒤 참가자 접속을 안내할 수 있습니다.</p>
+            </header>
+            <div class="action-bar-actions">
+              <button class="primary" id="startSessionButton" type="button">세션 시작</button>
+              <button class="danger" id="endSessionButton" type="button" disabled>세션 종료</button>
+              <button class="secondary" id="resetSessionButton" type="button" disabled>
+                세션 초기화
+              </button>
+              <a
+                class="button-link secondary is-disabled"
+                id="participantAccessLink"
+                href="/connect"
+                target="_blank"
+                rel="noreferrer"
+                aria-disabled="true"
+              >
+                참가자 접속 안내
+              </a>
+            </div>
+            <p class="form-message home-message" id="sessionMessage"></p>
+          </section>
+        </div>
       </section>
 
       <section class="page" data-page="participants" aria-labelledby="participantsTitle">
         <div class="page-heading">
           <h2 id="participantsTitle">참가자 · 팀 관리</h2>
-          <span>참가자 배정과 팀 목록 관리</span>
+          <span>참가자 배정과 팀 목록을 관리합니다.</span>
         </div>
 
         <section class="panel team-panel">
@@ -169,8 +146,8 @@
 
       <section class="page" data-page="game" aria-labelledby="gameTitle">
         <div class="page-heading">
-          <h2 id="gameTitle">점수 · 퀴즈 · 결과</h2>
-          <span>퀴즈 정답 기회, 점수, MVP 관리</span>
+          <h2 id="gameTitle">게임 운영</h2>
+          <span>정답 기회와 참가자 점수를 관리합니다.</span>
         </div>
 
         <section class="panel operation-panel">
@@ -222,14 +199,6 @@
               required
               disabled
             />
-            <label for="scoreReasonInput">사유</label>
-            <input
-              id="scoreReasonInput"
-              type="text"
-              maxlength="80"
-              placeholder="퀴즈 정답, 활동 게임 결과 등"
-              disabled
-            />
             <button class="primary" id="addScoreButton" type="submit" disabled>
               점수 입력
             </button>
@@ -241,22 +210,29 @@
                 <tr>
                   <th>참가자</th>
                   <th>점수</th>
-                  <th>사유</th>
                   <th>수정</th>
                 </tr>
               </thead>
               <tbody id="scoreRows">
                 <tr>
-                  <td colspan="4" class="empty">점수 이력 없음</td>
+                  <td colspan="3" class="empty">점수 이력 없음</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </section>
 
+      </section>
+
+      <section class="page" data-page="results" aria-labelledby="resultsTitle">
+        <div class="page-heading">
+          <h2 id="resultsTitle">순위 선정</h2>
+          <span>최종 순위를 확인하고 MVP를 확정합니다.</span>
+        </div>
+
         <section class="panel results-panel">
           <div class="panel-heading">
-            <h2>결과 및 MVP</h2>
+            <h2>순위 선정</h2>
             <span id="winningTeam">우승 팀 없음</span>
           </div>
           <div class="results-grid">
@@ -280,6 +256,6 @@
         </section>
       </section>
     </main>
-    <script src="/operator_static/app.js" defer></script>
+    <script src="/operator_static/app.js?v=20260711-4" defer></script>
   </body>
 </html>

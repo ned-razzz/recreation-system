@@ -4,17 +4,9 @@ const pages = document.querySelectorAll("[data-page]");
 const sessionStatus = document.querySelector("#sessionStatus");
 const participantCount = document.querySelector("#participantCount");
 const connectedCount = document.querySelector("#connectedCount");
-const quizStatus = document.querySelector("#quizStatus");
 const participantRows = document.querySelector("#participantRows");
 const lastUpdated = document.querySelector("#lastUpdated");
 const sessionMessage = document.querySelector("#sessionMessage");
-const homeTeamCount = document.querySelector("#homeTeamCount");
-const homeTeamSummary = document.querySelector("#homeTeamSummary");
-const homeParticipantSummary = document.querySelector("#homeParticipantSummary");
-const homeQuestionNumber = document.querySelector("#homeQuestionNumber");
-const homeCandidateInfo = document.querySelector("#homeCandidateInfo");
-const homeWinningTeam = document.querySelector("#homeWinningTeam");
-const homeScoreSummary = document.querySelector("#homeScoreSummary");
 const startSessionButton = document.querySelector("#startSessionButton");
 const endSessionButton = document.querySelector("#endSessionButton");
 const resetSessionButton = document.querySelector("#resetSessionButton");
@@ -36,7 +28,6 @@ const quizMessage = document.querySelector("#quizMessage");
 const scoreForm = document.querySelector("#scoreForm");
 const scoreParticipantSelect = document.querySelector("#scoreParticipantSelect");
 const scorePointsInput = document.querySelector("#scorePointsInput");
-const scoreReasonInput = document.querySelector("#scoreReasonInput");
 const addScoreButton = document.querySelector("#addScoreButton");
 const scoreMessage = document.querySelector("#scoreMessage");
 const scoreRows = document.querySelector("#scoreRows");
@@ -52,6 +43,7 @@ let reconnectTimer;
 let latestTeams = [];
 let latestParticipants = [];
 let latestSessionStatus = "ready";
+let latestQuizCandidateId = "";
 
 const sessionLabels = {
   ready: "준비 중",
@@ -114,7 +106,7 @@ function formatCandidate(candidate) {
 }
 
 function activatePage(pageName) {
-  const safePageName = ["home", "participants", "game"].includes(pageName)
+  const safePageName = ["home", "participants", "game", "results"].includes(pageName)
     ? pageName
     : "home";
 
@@ -163,7 +155,6 @@ function teamOptionList(currentTeam) {
 function renderTeams(teams, session) {
   latestTeams = teams;
   teamCount.textContent = `${teams.length}개 팀`;
-  homeTeamCount.textContent = `${teams.length}개 팀`;
 
   if (!teams.length) {
     teamList.textContent = "팀 없음";
@@ -189,92 +180,9 @@ function renderTeams(teams, session) {
     .join("");
 }
 
-function renderHomeSummary(snapshot) {
-  const participants = snapshot.participants || [];
-  const teams = snapshot.teams || [];
-  const quiz = snapshot.quiz || { status: "idle", question_number: 0 };
-  const scoreEvents = snapshot.score_events || [];
-  const results = snapshot.results || {};
-  const teamScores = snapshot.scores?.teams || [];
-  const participantScores = snapshot.scores?.participants || [];
-
-  if (!teams.length) {
-    homeTeamSummary.textContent = "팀 없음";
-  } else {
-    homeTeamSummary.innerHTML = teams
-      .map((team) => {
-        const memberCount = participants.filter(
-          (participant) => participant.team === team,
-        ).length;
-        const teamScore =
-          teamScores.find((scoreRow) => scoreRow.team === team)?.score ?? 0;
-        return `
-          <div class="summary-item">
-            <span>${escapeHtml(team)}</span>
-            <strong>${escapeHtml(memberCount)}명 · ${escapeHtml(teamScore)}점</strong>
-          </div>
-        `;
-      })
-      .join("");
-  }
-
-  if (!participants.length) {
-    homeParticipantSummary.textContent = "참가자 없음";
-  } else {
-    const connected = participants.filter(
-      (participant) => participant.connection_status === "connected",
-    ).length;
-    const unassigned = participants.filter((participant) => !participant.team).length;
-    const topParticipant = participantScores[0];
-    const topLabel = topParticipant
-      ? `${topParticipant.nickname} ${topParticipant.score}점`
-      : "점수 없음";
-
-    homeParticipantSummary.innerHTML = `
-      <div class="summary-item">
-        <span>접속</span>
-        <strong>${escapeHtml(connected)} / ${escapeHtml(participants.length)}명</strong>
-      </div>
-      <div class="summary-item">
-        <span>미배정</span>
-        <strong>${escapeHtml(unassigned)}명</strong>
-      </div>
-      <div class="summary-item">
-        <span>개인 1위</span>
-        <strong>${escapeHtml(topLabel)}</strong>
-      </div>
-    `;
-  }
-
-  homeQuestionNumber.textContent =
-    quiz.question_number > 0 ? `문제 ${quiz.question_number}` : "문제 없음";
-  homeCandidateInfo.textContent = formatCandidate(quiz.candidate);
-  homeWinningTeam.textContent = results.winning_team
-    ? `${results.winning_team.team} ${results.winning_team.score}점`
-    : "우승 팀 없음";
-
-  if (!scoreEvents.length) {
-    homeScoreSummary.textContent = "점수 이력 없음";
-  } else {
-    homeScoreSummary.innerHTML = scoreEvents
-      .slice(-5)
-      .reverse()
-      .map(
-        (event) => `
-          <div class="summary-item">
-            <span>${escapeHtml(event.nickname)}</span>
-            <strong>${escapeHtml(event.points)}점 · ${escapeHtml(event.reason || "-")}</strong>
-          </div>
-        `,
-      )
-      .join("");
-  }
-}
-
 function renderQuiz(quiz, session) {
   const statusLabel = quizLabels[quiz.status] || quiz.status || "-";
   const sessionActive = session.status === "active";
-  quizStatus.textContent = statusLabel;
   quizStateLabel.textContent = statusLabel;
   questionNumber.textContent =
     quiz.question_number > 0 ? `문제 ${quiz.question_number}` : "문제 없음";
@@ -298,7 +206,6 @@ function renderScoreControls(participants, quiz, session) {
   scoreParticipantSelect.innerHTML = participantOptions(selectedParticipantId);
   scoreParticipantSelect.disabled = !sessionActive || !participants.length;
   scorePointsInput.disabled = !sessionActive || !participants.length;
-  scoreReasonInput.disabled = !sessionActive || !participants.length;
   addScoreButton.disabled = !sessionActive || !participants.length;
 
   mvpParticipantSelect.innerHTML = participantOptions(mvpParticipantSelect.value);
@@ -309,7 +216,7 @@ function renderScoreControls(participants, quiz, session) {
 function renderScoreEvents(scoreEvents, session) {
   const disabled = session.status === "active" ? "" : " disabled";
   if (!scoreEvents.length) {
-    scoreRows.innerHTML = '<tr><td colspan="4" class="empty">점수 이력 없음</td></tr>';
+    scoreRows.innerHTML = '<tr><td colspan="3" class="empty">점수 이력 없음</td></tr>';
     return;
   }
 
@@ -320,9 +227,6 @@ function renderScoreEvents(scoreEvents, session) {
           <td>${escapeHtml(event.nickname)}</td>
           <td>
             <input class="score-edit-points" type="number" step="1" value="${escapeHtml(event.points)}"${disabled} />
-          </td>
-          <td>
-            <input class="score-edit-reason" type="text" maxlength="80" value="${escapeHtml(event.reason)}"${disabled} />
           </td>
           <td>
             <button class="small secondary score-update-button" type="button"${disabled}>저장</button>
@@ -415,7 +319,7 @@ function renderState(snapshot) {
 
   latestParticipants = participants;
   latestSessionStatus = session.status;
-  renderHomeSummary(snapshot);
+  latestQuizCandidateId = quiz.candidate?.participant_id || "";
   renderTeams(teams, session);
   renderQuiz(quiz, session);
   renderScoreControls(participants, quiz, session);
@@ -554,6 +458,7 @@ async function controlQuiz(path, body = {}) {
       method: "POST",
       body: JSON.stringify(body),
     });
+    return true;
   } catch (error) {
     const messages = {
       candidate_required: "정답 기회 대상자가 없습니다.",
@@ -563,18 +468,33 @@ async function controlQuiz(path, body = {}) {
       invalid_judgment: "판정 값을 확인하세요.",
     };
     setMessage(quizMessage, messages[error.message] || "퀴즈 상태를 변경할 수 없습니다.", true);
+    return false;
   }
 }
 
-async function addScore(participantId, points, reason) {
+async function judgeCorrectCandidate() {
+  const correctParticipantId = latestQuizCandidateId;
+  const judged = await controlQuiz("/api/quiz/judge", { result: "correct" });
+
+  if (
+    judged &&
+    correctParticipantId &&
+    latestParticipants.some(
+      (participant) => participant.participant_id === correctParticipantId,
+    )
+  ) {
+    scoreParticipantSelect.value = correctParticipantId;
+  }
+}
+
+async function addScore(participantId, points) {
   addScoreButton.disabled = true;
   setMessage(scoreMessage, "");
   try {
     await requestJson("/api/scores", {
       method: "POST",
-      body: JSON.stringify({ participant_id: participantId, points, reason }),
+      body: JSON.stringify({ participant_id: participantId, points }),
     });
-    scoreReasonInput.value = "";
   } catch (error) {
     const message =
       error.message === "unknown_participant"
@@ -591,12 +511,12 @@ async function addScore(participantId, points, reason) {
   }
 }
 
-async function updateScore(scoreId, points, reason) {
+async function updateScore(scoreId, points) {
   setMessage(scoreMessage, "");
   try {
     await requestJson(`/api/scores/${encodeURIComponent(scoreId)}`, {
       method: "PATCH",
-      body: JSON.stringify({ points, reason }),
+      body: JSON.stringify({ points }),
     });
   } catch (error) {
     const message =
@@ -667,9 +587,7 @@ startQuestionButton.addEventListener("click", () =>
 reopenQuestionButton.addEventListener("click", () =>
   controlQuiz("/api/quiz/reopen"),
 );
-judgeCorrectButton.addEventListener("click", () =>
-  controlQuiz("/api/quiz/judge", { result: "correct" }),
-);
+judgeCorrectButton.addEventListener("click", judgeCorrectCandidate);
 judgeWrongButton.addEventListener("click", () =>
   controlQuiz("/api/quiz/judge", { result: "wrong" }),
 );
@@ -711,11 +629,7 @@ scoreForm.addEventListener("submit", (event) => {
     return;
   }
 
-  addScore(
-    scoreParticipantSelect.value,
-    Number(scorePointsInput.value),
-    scoreReasonInput.value.trim(),
-  );
+  addScore(scoreParticipantSelect.value, Number(scorePointsInput.value));
 });
 
 scoreRows.addEventListener("click", (event) => {
@@ -726,8 +640,7 @@ scoreRows.addEventListener("click", (event) => {
 
   const row = button.closest("[data-score-id]");
   const pointsInput = row.querySelector(".score-edit-points");
-  const reasonInput = row.querySelector(".score-edit-reason");
-  updateScore(row.dataset.scoreId, Number(pointsInput.value), reasonInput.value.trim());
+  updateScore(row.dataset.scoreId, Number(pointsInput.value));
 });
 
 confirmMvpButton.addEventListener("click", () => {
