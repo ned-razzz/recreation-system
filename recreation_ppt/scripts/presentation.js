@@ -445,9 +445,29 @@ const slideSources = [
     type: "section"
   },
   {
+    src: "./slides/06-01-winner-ranking.html",
+    title: "우승팀 발표",
+    type: "content"
+  },
+  {
     src: "./slides/07-section-mvp.html",
     title: "개인별 MVP 선정",
     type: "section"
+  },
+  {
+    src: "./slides/07-01-mvp-top-scorer.html",
+    title: "개인 최다 득점 MVP",
+    type: "content"
+  },
+  {
+    src: "./slides/07-02-mvp-quiz-attempts.html",
+    title: "퀴즈 최다 시도 MVP",
+    type: "content"
+  },
+  {
+    src: "./slides/07-03-mvp-activity-scorer.html",
+    title: "활동 게임 최다 득점 MVP",
+    type: "content"
   },
   {
     src: "./slides/04-end.html",

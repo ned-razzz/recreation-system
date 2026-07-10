@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>활동 게임 최다 득점 MVP</title>
+  <link rel="stylesheet" href="../styles/common.css">
+  <style>
+.mvp-slide {
+  --accent: #19a87b;
+  --accent-deep: #087453;
+  --accent-soft: #dcf7ee;
+  padding: clamp(24px, 3vw, 48px) var(--slide-x-pad) clamp(32px, 4vw, 64px);
+  grid-template-rows: auto 1fr;
+  gap: clamp(12px, 2vw, 28px);
+  background: radial-gradient(circle at 50% 48%, var(--accent-soft), transparent 34%), #fff;
+}
+.mvp-slide::after { content: none; }
+.mvp-header { text-align: center; z-index: 2; }
+.mvp-header p { margin-bottom: 6px; color: var(--primary); font-size: clamp(16px, 1.2vw, 21px); font-weight: 900; letter-spacing: .14em; }
+.mvp-header h2 { font-size: clamp(38px, 4vw, 64px); font-weight: 900; }
+.mvp-stage { min-height: 0; display: grid; place-items: center; transform: translateY(clamp(-34px, -4vh, -18px)); }
+.mvp-card {
+  position: relative;
+  width: min(900px, 76vw);
+  padding: clamp(58px, 6vw, 92px) clamp(38px, 5vw, 82px) clamp(36px, 4vw, 64px);
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  border: 3px solid var(--accent);
+  border-radius: clamp(24px, 3vw, 44px);
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 30px 72px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.mvp-badge { position: absolute; top: 0; left: 50%; padding: 10px 26px; border-radius: var(--radius-pill); background: var(--accent); color: white; font-size: clamp(18px, 1.6vw, 26px); font-weight: 950; transform: translate(-50%, -50%); white-space: nowrap; }
+.mvp-info { min-width: 0; display: grid; justify-items: center; gap: clamp(10px, 1.2vw, 18px); text-align: center; }
+.category { color: var(--accent-deep); font-size: clamp(21px, 1.8vw, 30px); font-weight: 900; }
+.person-name { color: var(--secondary); font-size: clamp(58px, 7vw, 108px); font-weight: 950; line-height: .95; word-break: keep-all; }
+.team-name { color: var(--muted-text); font-size: clamp(20px, 1.7vw, 28px); font-weight: 800; }
+.record { width: fit-content; margin-top: clamp(6px, 1vw, 14px); padding: 10px 22px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-deep); font-size: clamp(26px, 2.5vw, 42px); font-weight: 950; }
+  </style>
+</head>
+<body>
+  <section class="slide mvp-slide">
+    <header class="mvp-header">
+      <p>ACTIVITY MVP</p>
+      <h2>활동 게임 최다 득점자</h2>
+    </header>
+    <main class="mvp-stage">
+      <article class="mvp-card">
+        <p class="mvp-badge">활동 게임 에이스</p>
+        <div class="mvp-info">
+          <p class="category">오늘의 활동왕</p>
+          <p class="person-name" id="activityScorerName">박소망</p>
+          <p class="team-name" id="activityScorerTeam">소망팀</p>
+          <p class="record" id="activityScorerScore">240점</p>
+        </div>
+      </article>
+    </main>
+  </section>
+</body>
+</html>
