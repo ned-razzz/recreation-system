@@ -1,12 +1,24 @@
 const connectionState = document.querySelector("#connectionState");
+const pageTabs = document.querySelectorAll("[data-page-link]");
+const pages = document.querySelectorAll("[data-page]");
 const sessionStatus = document.querySelector("#sessionStatus");
 const participantCount = document.querySelector("#participantCount");
 const connectedCount = document.querySelector("#connectedCount");
 const quizStatus = document.querySelector("#quizStatus");
 const participantRows = document.querySelector("#participantRows");
 const lastUpdated = document.querySelector("#lastUpdated");
+const sessionMessage = document.querySelector("#sessionMessage");
+const homeTeamCount = document.querySelector("#homeTeamCount");
+const homeTeamSummary = document.querySelector("#homeTeamSummary");
+const homeParticipantSummary = document.querySelector("#homeParticipantSummary");
+const homeQuestionNumber = document.querySelector("#homeQuestionNumber");
+const homeCandidateInfo = document.querySelector("#homeCandidateInfo");
+const homeWinningTeam = document.querySelector("#homeWinningTeam");
+const homeScoreSummary = document.querySelector("#homeScoreSummary");
 const startSessionButton = document.querySelector("#startSessionButton");
 const endSessionButton = document.querySelector("#endSessionButton");
+const resetSessionButton = document.querySelector("#resetSessionButton");
+const participantAccessLink = document.querySelector("#participantAccessLink");
 const teamForm = document.querySelector("#teamForm");
 const teamNameInput = document.querySelector("#teamNameInput");
 const addTeamButton = document.querySelector("#addTeamButton");
@@ -39,6 +51,7 @@ let socket;
 let reconnectTimer;
 let latestTeams = [];
 let latestParticipants = [];
+let latestSessionStatus = "ready";
 
 const sessionLabels = {
   ready: "준비 중",
@@ -91,6 +104,35 @@ function setMessage(element, message, isError = false) {
   element.classList.toggle("is-error", isError);
 }
 
+function formatCandidate(candidate) {
+  if (!candidate) {
+    return "대상자 없음";
+  }
+
+  const team = candidate.team ? ` / ${candidate.team}` : "";
+  return `${candidate.nickname}${team}`;
+}
+
+function activatePage(pageName) {
+  const safePageName = ["home", "participants", "game"].includes(pageName)
+    ? pageName
+    : "home";
+
+  pages.forEach((page) => {
+    page.classList.toggle("is-active", page.dataset.page === safePageName);
+  });
+
+  pageTabs.forEach((tab) => {
+    const isActive = tab.dataset.pageLink === safePageName;
+    tab.classList.toggle("is-active", isActive);
+    tab.setAttribute("aria-current", isActive ? "page" : "false");
+  });
+}
+
+function activatePageFromHash() {
+  activatePage(window.location.hash.replace("#", "") || "home");
+}
+
 function participantOptions(selectedParticipantId = "") {
   if (!latestParticipants.length) {
     return '<option value="">참가자 없음</option>';
@@ -118,9 +160,10 @@ function teamOptionList(currentTeam) {
   return `<option value=""${unassignedSelected}>미배정</option>${teamOptions}`;
 }
 
-function renderTeams(teams) {
+function renderTeams(teams, session) {
   latestTeams = teams;
   teamCount.textContent = `${teams.length}개 팀`;
+  homeTeamCount.textContent = `${teams.length}개 팀`;
 
   if (!teams.length) {
     teamList.textContent = "팀 없음";
@@ -136,6 +179,7 @@ function renderTeams(teams) {
             class="small danger"
             type="button"
             data-team-delete="${escapeHtml(team)}"
+            ${session.status === "active" ? "" : "disabled"}
           >
             삭제
           </button>
@@ -145,28 +189,105 @@ function renderTeams(teams) {
     .join("");
 }
 
+function renderHomeSummary(snapshot) {
+  const participants = snapshot.participants || [];
+  const teams = snapshot.teams || [];
+  const quiz = snapshot.quiz || { status: "idle", question_number: 0 };
+  const scoreEvents = snapshot.score_events || [];
+  const results = snapshot.results || {};
+  const teamScores = snapshot.scores?.teams || [];
+  const participantScores = snapshot.scores?.participants || [];
+
+  if (!teams.length) {
+    homeTeamSummary.textContent = "팀 없음";
+  } else {
+    homeTeamSummary.innerHTML = teams
+      .map((team) => {
+        const memberCount = participants.filter(
+          (participant) => participant.team === team,
+        ).length;
+        const teamScore =
+          teamScores.find((scoreRow) => scoreRow.team === team)?.score ?? 0;
+        return `
+          <div class="summary-item">
+            <span>${escapeHtml(team)}</span>
+            <strong>${escapeHtml(memberCount)}명 · ${escapeHtml(teamScore)}점</strong>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  if (!participants.length) {
+    homeParticipantSummary.textContent = "참가자 없음";
+  } else {
+    const connected = participants.filter(
+      (participant) => participant.connection_status === "connected",
+    ).length;
+    const unassigned = participants.filter((participant) => !participant.team).length;
+    const topParticipant = participantScores[0];
+    const topLabel = topParticipant
+      ? `${topParticipant.nickname} ${topParticipant.score}점`
+      : "점수 없음";
+
+    homeParticipantSummary.innerHTML = `
+      <div class="summary-item">
+        <span>접속</span>
+        <strong>${escapeHtml(connected)} / ${escapeHtml(participants.length)}명</strong>
+      </div>
+      <div class="summary-item">
+        <span>미배정</span>
+        <strong>${escapeHtml(unassigned)}명</strong>
+      </div>
+      <div class="summary-item">
+        <span>개인 1위</span>
+        <strong>${escapeHtml(topLabel)}</strong>
+      </div>
+    `;
+  }
+
+  homeQuestionNumber.textContent =
+    quiz.question_number > 0 ? `문제 ${quiz.question_number}` : "문제 없음";
+  homeCandidateInfo.textContent = formatCandidate(quiz.candidate);
+  homeWinningTeam.textContent = results.winning_team
+    ? `${results.winning_team.team} ${results.winning_team.score}점`
+    : "우승 팀 없음";
+
+  if (!scoreEvents.length) {
+    homeScoreSummary.textContent = "점수 이력 없음";
+  } else {
+    homeScoreSummary.innerHTML = scoreEvents
+      .slice(-5)
+      .reverse()
+      .map(
+        (event) => `
+          <div class="summary-item">
+            <span>${escapeHtml(event.nickname)}</span>
+            <strong>${escapeHtml(event.points)}점 · ${escapeHtml(event.reason || "-")}</strong>
+          </div>
+        `,
+      )
+      .join("");
+  }
+}
+
 function renderQuiz(quiz, session) {
   const statusLabel = quizLabels[quiz.status] || quiz.status || "-";
+  const sessionActive = session.status === "active";
   quizStatus.textContent = statusLabel;
   quizStateLabel.textContent = statusLabel;
   questionNumber.textContent =
     quiz.question_number > 0 ? `문제 ${quiz.question_number}` : "문제 없음";
+  candidateInfo.textContent = formatCandidate(quiz.candidate);
 
-  if (quiz.candidate) {
-    const team = quiz.candidate.team ? ` / ${quiz.candidate.team}` : "";
-    candidateInfo.textContent = `${quiz.candidate.nickname}${team}`;
-  } else {
-    candidateInfo.textContent = "대상자 없음";
-  }
-
-  const sessionEnded = session.status === "ended";
-  startQuestionButton.disabled = sessionEnded;
-  reopenQuestionButton.disabled = sessionEnded || quiz.question_number < 1;
-  judgeCorrectButton.disabled = sessionEnded || quiz.status !== "candidate_selected";
-  judgeWrongButton.disabled = sessionEnded || quiz.status !== "candidate_selected";
+  startQuestionButton.disabled = !sessionActive;
+  reopenQuestionButton.disabled = !sessionActive || quiz.question_number < 1;
+  judgeCorrectButton.disabled = !sessionActive || quiz.status !== "candidate_selected";
+  judgeWrongButton.disabled = !sessionActive || quiz.status !== "candidate_selected";
 }
 
-function renderScoreControls(participants, quiz) {
+function renderScoreControls(participants, quiz, session) {
+  const sessionActive = session.status === "active";
   const currentSelection = scoreParticipantSelect.value;
   const candidateId = quiz.candidate?.participant_id || "";
   const selectedParticipantId =
@@ -175,15 +296,18 @@ function renderScoreControls(participants, quiz) {
       : candidateId || participants[0]?.participant_id || "";
 
   scoreParticipantSelect.innerHTML = participantOptions(selectedParticipantId);
-  scoreParticipantSelect.disabled = !participants.length;
-  addScoreButton.disabled = !participants.length;
+  scoreParticipantSelect.disabled = !sessionActive || !participants.length;
+  scorePointsInput.disabled = !sessionActive || !participants.length;
+  scoreReasonInput.disabled = !sessionActive || !participants.length;
+  addScoreButton.disabled = !sessionActive || !participants.length;
 
   mvpParticipantSelect.innerHTML = participantOptions(mvpParticipantSelect.value);
-  mvpParticipantSelect.disabled = !participants.length;
-  confirmMvpButton.disabled = !participants.length;
+  mvpParticipantSelect.disabled = !sessionActive || !participants.length;
+  confirmMvpButton.disabled = !sessionActive || !participants.length;
 }
 
-function renderScoreEvents(scoreEvents) {
+function renderScoreEvents(scoreEvents, session) {
+  const disabled = session.status === "active" ? "" : " disabled";
   if (!scoreEvents.length) {
     scoreRows.innerHTML = '<tr><td colspan="4" class="empty">점수 이력 없음</td></tr>';
     return;
@@ -195,13 +319,13 @@ function renderScoreEvents(scoreEvents) {
         <tr data-score-id="${escapeHtml(event.score_id)}">
           <td>${escapeHtml(event.nickname)}</td>
           <td>
-            <input class="score-edit-points" type="number" step="1" value="${escapeHtml(event.points)}" />
+            <input class="score-edit-points" type="number" step="1" value="${escapeHtml(event.points)}"${disabled} />
           </td>
           <td>
-            <input class="score-edit-reason" type="text" maxlength="80" value="${escapeHtml(event.reason)}" />
+            <input class="score-edit-reason" type="text" maxlength="80" value="${escapeHtml(event.reason)}"${disabled} />
           </td>
           <td>
-            <button class="small secondary score-update-button" type="button">저장</button>
+            <button class="small secondary score-update-button" type="button"${disabled}>저장</button>
           </td>
         </tr>
       `,
@@ -240,15 +364,18 @@ function renderResults(results) {
   if (results.confirmed_mvp) {
     const team = results.confirmed_mvp.team ? ` / ${results.confirmed_mvp.team}` : "";
     setMessage(mvpMessage, `확정 MVP: ${results.confirmed_mvp.nickname}${team}`);
+  } else {
+    setMessage(mvpMessage, "");
   }
 }
 
-function renderParticipants(participants) {
+function renderParticipants(participants, session) {
   if (!participants.length) {
     participantRows.innerHTML = '<tr><td colspan="7" class="empty">참가자 없음</td></tr>';
     return;
   }
 
+  const disabled = session.status === "active" ? "" : " disabled";
   participantRows.innerHTML = participants
     .map((participant) => {
       const status = participant.connection_status;
@@ -260,7 +387,7 @@ function renderParticipants(participants) {
           <td>${escapeHtml(participant.real_name || "-")}</td>
           <td><span class="badge ${escapeHtml(status)}">${escapeHtml(statusLabel)}</span></td>
           <td>
-            <select class="team-select" data-participant-id="${escapeHtml(participant.participant_id)}">
+            <select class="team-select" data-participant-id="${escapeHtml(participant.participant_id)}"${disabled}>
               ${teamOptionList(participant.team)}
             </select>
           </td>
@@ -287,20 +414,31 @@ function renderState(snapshot) {
   ).length;
 
   latestParticipants = participants;
-  renderTeams(teams);
+  latestSessionStatus = session.status;
+  renderHomeSummary(snapshot);
+  renderTeams(teams, session);
   renderQuiz(quiz, session);
-  renderScoreControls(participants, quiz);
-  renderScoreEvents(scoreEvents);
+  renderScoreControls(participants, quiz, session);
+  renderScoreEvents(scoreEvents, session);
   renderResults(results);
-  renderParticipants(participants);
+  renderParticipants(participants, session);
 
   sessionStatus.textContent = sessionLabels[session.status] || session.status;
   participantCount.textContent = String(participants.length);
   connectedCount.textContent = String(activeConnections);
   lastUpdated.textContent = new Date().toLocaleTimeString("ko-KR");
 
-  startSessionButton.disabled = session.status === "active" || session.status === "ended";
+  const sessionActive = session.status === "active";
+  startSessionButton.disabled = session.status !== "ready";
   endSessionButton.disabled = session.status !== "active";
+  resetSessionButton.disabled = session.status !== "ended";
+  addTeamButton.disabled = !sessionActive;
+  teamNameInput.disabled = !sessionActive;
+  participantAccessLink.classList.toggle("is-disabled", !sessionActive);
+  participantAccessLink.setAttribute(
+    "aria-disabled",
+    sessionActive ? "false" : "true",
+  );
 }
 
 async function fetchSnapshot() {
@@ -345,10 +483,14 @@ async function addTeam(name) {
         ? "이미 등록된 팀입니다."
         : error.message === "team_required"
         ? "팀 이름을 입력하세요."
+        : error.message === "session_not_started"
+        ? "세션 시작 후 팀을 추가할 수 있습니다."
+        : error.message === "session_ended"
+        ? "종료된 세션에서는 팀을 추가할 수 없습니다."
         : "팀을 추가할 수 없습니다.";
     setMessage(teamMessage, message, true);
   } finally {
-    addTeamButton.disabled = false;
+    addTeamButton.disabled = latestSessionStatus !== "active";
   }
 }
 
@@ -362,8 +504,39 @@ async function deleteTeam(team) {
     const message =
       error.message === "unknown_team"
         ? "이미 삭제된 팀입니다."
+        : error.message === "session_not_started"
+        ? "세션 시작 후 팀을 삭제할 수 있습니다."
+        : error.message === "session_ended"
+        ? "종료된 세션에서는 팀을 삭제할 수 없습니다."
         : "팀을 삭제할 수 없습니다.";
     setMessage(teamMessage, message, true);
+  }
+}
+
+async function resetSession() {
+  const confirmed = window.confirm(
+    "세션을 초기화하면 참가자, 팀, 퀴즈, 점수, MVP 데이터가 모두 삭제됩니다. 계속할까요?",
+  );
+  if (!confirmed) {
+    return;
+  }
+
+  resetSessionButton.disabled = true;
+  setMessage(sessionMessage, "");
+  try {
+    await requestJson("/api/session/reset", {
+      method: "POST",
+      body: "{}",
+    });
+    setMessage(sessionMessage, "세션이 초기화되었습니다. 다시 세션을 시작할 수 있습니다.");
+  } catch (error) {
+    const message =
+      error.message === "session_not_ended"
+        ? "세션 종료 후 초기화할 수 있습니다."
+        : "세션을 초기화할 수 없습니다.";
+    setMessage(sessionMessage, message, true);
+  } finally {
+    resetSessionButton.disabled = latestSessionStatus !== "ended";
   }
 }
 
@@ -385,6 +558,7 @@ async function controlQuiz(path, body = {}) {
     const messages = {
       candidate_required: "정답 기회 대상자가 없습니다.",
       question_not_started: "문제를 먼저 시작하세요.",
+      session_not_started: "세션 시작 후 사용할 수 있습니다.",
       session_ended: "세션이 종료되었습니다.",
       invalid_judgment: "판정 값을 확인하세요.",
     };
@@ -405,10 +579,15 @@ async function addScore(participantId, points, reason) {
     const message =
       error.message === "unknown_participant"
         ? "참가자를 찾을 수 없습니다."
+        : error.message === "session_not_started"
+        ? "세션 시작 후 점수를 입력할 수 있습니다."
+        : error.message === "session_ended"
+        ? "종료된 세션에서는 점수를 입력할 수 없습니다."
         : "점수를 입력할 수 없습니다.";
     setMessage(scoreMessage, message, true);
   } finally {
-    addScoreButton.disabled = !latestParticipants.length;
+    addScoreButton.disabled =
+      latestSessionStatus !== "active" || !latestParticipants.length;
   }
 }
 
@@ -423,6 +602,10 @@ async function updateScore(scoreId, points, reason) {
     const message =
       error.message === "unknown_score"
         ? "점수 이력을 찾을 수 없습니다."
+        : error.message === "session_not_started"
+        ? "세션 시작 후 점수를 수정할 수 있습니다."
+        : error.message === "session_ended"
+        ? "종료된 세션에서는 점수를 수정할 수 없습니다."
         : "점수를 수정할 수 없습니다.";
     setMessage(scoreMessage, message, true);
   }
@@ -439,6 +622,10 @@ async function confirmMvp(participantId) {
     const message =
       error.message === "unknown_participant"
         ? "참가자를 찾을 수 없습니다."
+        : error.message === "session_not_started"
+        ? "세션 시작 후 MVP를 확정할 수 있습니다."
+        : error.message === "session_ended"
+        ? "종료된 세션에서는 MVP를 확정할 수 없습니다."
         : "MVP를 확정할 수 없습니다.";
     setMessage(mvpMessage, message, true);
   }
@@ -468,6 +655,12 @@ function connectOperatorSocket() {
 
 startSessionButton.addEventListener("click", () => sendCommand("start_session"));
 endSessionButton.addEventListener("click", () => sendCommand("end_session"));
+resetSessionButton.addEventListener("click", resetSession);
+participantAccessLink.addEventListener("click", (event) => {
+  if (participantAccessLink.getAttribute("aria-disabled") === "true") {
+    event.preventDefault();
+  }
+});
 startQuestionButton.addEventListener("click", () =>
   controlQuiz("/api/quiz/start-question"),
 );
@@ -546,5 +739,7 @@ confirmMvpButton.addEventListener("click", () => {
   confirmMvp(mvpParticipantSelect.value);
 });
 
+window.addEventListener("hashchange", activatePageFromHash);
+activatePageFromHash();
 fetchSnapshot().catch(() => setConnectionState("조회 실패", "is-closed"));
 connectOperatorSocket();

@@ -12,6 +12,14 @@ from fastapi import HTTPException
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "recreation.sqlite3"
+RESET_TABLES = (
+    "result_confirmation",
+    "score_events",
+    "wrong_limits",
+    "quiz_answers",
+    "participants",
+    "teams",
+)
 
 
 class RecreationRepository:
@@ -29,17 +37,11 @@ class RecreationRepository:
     def join_participant(
         self, nickname: str, real_name: str, participant_id: str | None
     ) -> tuple[dict[str, Any], bool, dict[str, Any]]:
-        normalized_nickname = nickname.strip()
-        normalized_real_name = real_name.strip()
-        if not normalized_nickname:
-            raise HTTPException(status_code=400, detail="nickname_required")
-        if not normalized_real_name:
-            raise HTTPException(status_code=400, detail="real_name_required")
+        normalized_nickname = self._required_text(nickname, "nickname_required")
+        normalized_real_name = self._required_text(real_name, "real_name_required")
 
         with self._connect() as connection:
-            session = self._get_session(connection)
-            if session["status"] == "ended":
-                raise HTTPException(status_code=409, detail="session_ended")
+            self._assert_session_active(connection)
 
             restored = False
             now = self._now()
@@ -118,11 +120,10 @@ class RecreationRepository:
             return self._get_participant_row(connection, participant_id) is not None
 
     def add_team(self, name: str) -> dict[str, Any]:
-        normalized_name = name.strip()
-        if not normalized_name:
-            raise HTTPException(status_code=400, detail="team_required")
+        normalized_name = self._required_text(name, "team_required")
 
         with self._connect() as connection:
+            self._assert_session_active(connection)
             if self._get_team_row(connection, normalized_name):
                 raise HTTPException(status_code=409, detail="team_duplicate")
 
@@ -134,6 +135,7 @@ class RecreationRepository:
 
     def delete_team(self, name: str) -> dict[str, Any]:
         with self._connect() as connection:
+            self._assert_session_active(connection)
             if not self._get_team_row(connection, name):
                 raise HTTPException(status_code=404, detail="unknown_team")
 
@@ -147,11 +149,12 @@ class RecreationRepository:
     def set_participant_team(
         self, participant_id: str, team: str | None
     ) -> dict[str, Any]:
-        normalized_team = team.strip() if team else None
-        if team is not None and not normalized_team:
-            raise HTTPException(status_code=400, detail="team_required")
+        normalized_team = (
+            self._required_text(team, "team_required") if team is not None else None
+        )
 
         with self._connect() as connection:
+            self._assert_session_active(connection)
             if not self._get_participant_row(connection, participant_id):
                 raise HTTPException(status_code=404, detail="unknown_participant")
 
@@ -183,6 +186,7 @@ class RecreationRepository:
 
     def end_session(self) -> dict[str, Any]:
         with self._connect() as connection:
+            self._assert_session_active(connection)
             now = self._now()
             connection.execute(
                 "UPDATE session SET status = ?, ended_at = ? WHERE id = 1",
@@ -197,9 +201,35 @@ class RecreationRepository:
             )
             return self._snapshot(connection)
 
+    def reset_session(self) -> dict[str, Any]:
+        with self._connect() as connection:
+            session = self._get_session(connection)
+            if session["status"] != "ended":
+                raise HTTPException(status_code=409, detail="session_not_ended")
+
+            connection.execute(
+                """
+                UPDATE quiz_state
+                SET question_number = 0, status = 'idle', accepting_started_at = NULL,
+                    candidate_participant_id = NULL, candidate_received_at = NULL,
+                    judged_at = NULL, last_result = NULL
+                WHERE id = 1
+                """
+            )
+            for table in RESET_TABLES:
+                connection.execute(f"DELETE FROM {table}")
+            connection.execute(
+                """
+                UPDATE session
+                SET status = 'ready', started_at = NULL, ended_at = NULL
+                WHERE id = 1
+                """
+            )
+            return self._snapshot(connection)
+
     def start_question(self) -> dict[str, Any]:
         with self._connect() as connection:
-            self._assert_session_open(connection)
+            self._assert_session_active(connection)
             quiz = self._get_quiz_state(connection)
             now = self._now()
             connection.execute("DELETE FROM wrong_limits")
@@ -217,7 +247,7 @@ class RecreationRepository:
 
     def reopen_question(self) -> dict[str, Any]:
         with self._connect() as connection:
-            self._assert_session_open(connection)
+            self._assert_session_active(connection)
             quiz = self._get_quiz_state(connection)
             if quiz["question_number"] < 1:
                 raise HTTPException(status_code=409, detail="question_not_started")
@@ -236,7 +266,7 @@ class RecreationRepository:
 
     def submit_answer(self, participant_id: str) -> dict[str, Any]:
         with self._connect() as connection:
-            self._assert_session_open(connection)
+            self._assert_session_active(connection)
             participant = self._get_participant_row(connection, participant_id)
             if not participant:
                 raise HTTPException(status_code=404, detail="unknown_participant")
@@ -278,7 +308,7 @@ class RecreationRepository:
             raise HTTPException(status_code=400, detail="invalid_judgment")
 
         with self._connect() as connection:
-            self._assert_session_open(connection)
+            self._assert_session_active(connection)
             quiz = self._get_quiz_state(connection)
             candidate_id = quiz["candidate_participant_id"]
             if not candidate_id:
@@ -321,7 +351,7 @@ class RecreationRepository:
         self, participant_id: str, points: int, reason: str | None
     ) -> dict[str, Any]:
         with self._connect() as connection:
-            self._assert_session_open(connection)
+            self._assert_session_active(connection)
             if not self._get_participant_row(connection, participant_id):
                 raise HTTPException(status_code=404, detail="unknown_participant")
 
@@ -348,7 +378,7 @@ class RecreationRepository:
         self, score_id: str, points: int, reason: str | None
     ) -> dict[str, Any]:
         with self._connect() as connection:
-            self._assert_session_open(connection)
+            self._assert_session_active(connection)
             existing = connection.execute(
                 "SELECT score_id FROM score_events WHERE score_id = ?",
                 (score_id,),
@@ -368,6 +398,7 @@ class RecreationRepository:
 
     def confirm_mvp(self, participant_id: str) -> dict[str, Any]:
         with self._connect() as connection:
+            self._assert_session_active(connection)
             if not self._get_participant_row(connection, participant_id):
                 raise HTTPException(status_code=404, detail="unknown_participant")
 
@@ -583,16 +614,17 @@ class RecreationRepository:
         if wrong_limit_remaining > 0:
             return "wrong_limited", False
 
+        status = quiz["status"]
         candidate_id = quiz["candidate_participant_id"]
-        if quiz["status"] == "accepting":
+        if status == "accepting":
             return "answer_available", True
-        if candidate_id == participant_id and quiz["status"] == "candidate_selected":
+        if candidate_id == participant_id and status == "candidate_selected":
             return "judgment_pending", False
-        if candidate_id == participant_id and quiz["status"] == "judged_correct":
+        if candidate_id == participant_id and status == "judged_correct":
             return "judged_correct", False
-        if candidate_id == participant_id and quiz["status"] == "judged_wrong":
+        if candidate_id == participant_id and status == "judged_wrong":
             return "judged_wrong", False
-        if quiz["status"] == "candidate_selected":
+        if status == "candidate_selected":
             return "candidate_selected", False
         return "unavailable", False
 
@@ -644,7 +676,9 @@ class RecreationRepository:
         self, teams: list[str], team_scores: dict[str, int]
     ) -> list[dict[str, Any]]:
         rows = [{"team": team, "score": team_scores.get(team, 0)} for team in teams]
-        return self._assign_ranks(sorted(rows, key=lambda item: (-item["score"], item["team"])))
+        return self._assign_ranks(
+            sorted(rows, key=lambda item: (-item["score"], item["team"]))
+        )
 
     def _assign_ranks(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         previous_score: int | None = None
@@ -835,10 +869,22 @@ class RecreationRepository:
         )
         connection.execute("DELETE FROM wrong_limits WHERE remaining_attempts <= 0")
 
-    def _assert_session_open(self, connection: sqlite3.Connection) -> None:
+    def _assert_session_active(self, connection: sqlite3.Connection) -> None:
         session = self._get_session(connection)
-        if session["status"] == "ended":
-            raise HTTPException(status_code=409, detail="session_ended")
+        if session["status"] != "active":
+            detail = (
+                "session_not_started"
+                if session["status"] == "ready"
+                else "session_ended"
+            )
+            raise HTTPException(status_code=409, detail=detail)
+
+    @staticmethod
+    def _required_text(value: str, error_detail: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise HTTPException(status_code=400, detail=error_detail)
+        return normalized
 
     def _participant_from_snapshot(
         self, snapshot: dict[str, Any], participant_id: str

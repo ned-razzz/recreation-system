@@ -5,6 +5,7 @@ import io
 import ipaddress
 import socket
 import sys
+from collections.abc import Awaitable
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -279,6 +280,10 @@ class RecreationState:
         async with self._lock:
             return self._repository.end_session()
 
+    async def reset_session(self) -> dict[str, Any]:
+        async with self._lock:
+            return self._repository.reset_session()
+
     async def start_question(self) -> dict[str, Any]:
         async with self._lock:
             return self._repository.start_question()
@@ -381,6 +386,12 @@ app.mount(
 )
 
 
+async def state_response(snapshot_task: Awaitable[dict[str, Any]]) -> dict[str, Any]:
+    snapshot = await snapshot_task
+    await connections.broadcast_state(snapshot)
+    return {"state": snapshot}
+
+
 @app.get("/")
 async def root() -> RedirectResponse:
     return RedirectResponse(url="/operator")
@@ -449,41 +460,38 @@ async def join_participant(payload: JoinRequest) -> dict[str, Any]:
     }
 
 
+@app.post("/api/session/reset")
+async def reset_session() -> dict[str, Any]:
+    return await state_response(state.reset_session())
+
+
 @app.post("/api/teams")
 async def add_team(payload: TeamCreateRequest) -> dict[str, Any]:
-    snapshot = await state.add_team(payload.name)
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
+    return await state_response(state.add_team(payload.name))
 
 
 @app.delete("/api/teams/{team_name}")
 async def delete_team(team_name: str) -> dict[str, Any]:
-    snapshot = await state.delete_team(team_name)
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
+    return await state_response(state.delete_team(team_name))
 
 
 @app.post("/api/participants/{participant_id}/team")
 async def set_participant_team(
     participant_id: str, payload: ParticipantTeamRequest
 ) -> dict[str, Any]:
-    snapshot = await state.set_participant_team(participant_id, payload.team)
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
+    return await state_response(
+        state.set_participant_team(participant_id, payload.team)
+    )
 
 
 @app.post("/api/quiz/start-question")
 async def start_question() -> dict[str, Any]:
-    snapshot = await state.start_question()
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
+    return await state_response(state.start_question())
 
 
 @app.post("/api/quiz/reopen")
 async def reopen_question() -> dict[str, Any]:
-    snapshot = await state.reopen_question()
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
+    return await state_response(state.reopen_question())
 
 
 @app.post("/api/quiz/answer")
@@ -495,32 +503,26 @@ async def submit_answer(payload: AnswerRequest) -> dict[str, Any]:
 
 @app.post("/api/quiz/judge")
 async def judge_answer(payload: QuizJudgmentRequest) -> dict[str, Any]:
-    snapshot = await state.judge_answer(payload.result)
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
+    return await state_response(state.judge_answer(payload.result))
 
 
 @app.post("/api/scores")
 async def add_score(payload: ScoreCreateRequest) -> dict[str, Any]:
-    snapshot = await state.add_score(
-        payload.participant_id, payload.points, payload.reason
+    return await state_response(
+        state.add_score(payload.participant_id, payload.points, payload.reason)
     )
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
 
 
 @app.patch("/api/scores/{score_id}")
 async def update_score(score_id: str, payload: ScoreUpdateRequest) -> dict[str, Any]:
-    snapshot = await state.update_score(score_id, payload.points, payload.reason)
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
+    return await state_response(
+        state.update_score(score_id, payload.points, payload.reason)
+    )
 
 
 @app.post("/api/results/confirm")
 async def confirm_result(payload: MvpConfirmRequest) -> dict[str, Any]:
-    snapshot = await state.confirm_mvp(payload.participant_id)
-    await connections.broadcast_state(snapshot)
-    return {"state": snapshot}
+    return await state_response(state.confirm_mvp(payload.participant_id))
 
 
 @app.websocket("/ws/operator")

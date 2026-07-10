@@ -105,15 +105,20 @@ function renderState(snapshot) {
   );
 
   sessionStatus.textContent = sessionLabels[session.status] || session.status;
-  joinButton.disabled = session.status === "ended";
-  nicknameInput.disabled = Boolean(participant) || session.status === "ended";
-  realNameInput.disabled = Boolean(participant) || session.status === "ended";
+  const sessionActive = session.status === "active";
+  joinButton.disabled = !sessionActive;
+  nicknameInput.disabled = Boolean(participant) || !sessionActive;
+  realNameInput.disabled = Boolean(participant) || !sessionActive;
   joinPanel.hidden = Boolean(participant);
 
   if (!participant) {
     nicknameStatus.textContent = currentNickname || "-";
     participantStatus.textContent =
-      session.status === "ended" ? "세션 종료" : "미접속";
+      session.status === "ready"
+        ? "세션 시작 대기"
+        : session.status === "ended"
+        ? "세션 종료"
+        : "미접속";
     myScoreStatus.textContent = "0";
     teamScoreStatus.textContent = "0";
     participantId.textContent = currentParticipantId || "-";
@@ -263,9 +268,13 @@ joinForm.addEventListener("submit", async (event) => {
   try {
     await joinParticipant(nickname, realName, currentParticipantId);
   } catch (error) {
-    joinButton.disabled = false;
+    joinButton.disabled = ["session_not_started", "session_ended"].includes(
+      error.message,
+    );
     const message =
-      error.message === "session_ended"
+      error.message === "session_not_started"
+        ? "세션 시작 후 접속할 수 있습니다."
+        : error.message === "session_ended"
         ? "세션이 종료되었습니다."
         : "접속할 수 없습니다.";
     setFormMessage(message, true);
@@ -288,7 +297,9 @@ async function boot() {
     try {
       await joinParticipant(currentNickname, currentRealName, currentParticipantId);
     } catch (error) {
-      connectParticipantSocket();
+      if (!["session_not_started", "session_ended"].includes(error.message)) {
+        connectParticipantSocket();
+      }
     }
   }
 }
