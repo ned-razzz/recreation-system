@@ -10,22 +10,22 @@ const slideSources = [
     type: "agenda"
   },
   {
-    src: "./slides/03-section-access.html",
+    src: "./slides/03-access/03-section-access.html",
     title: "시스템 접속 안내",
     type: "section"
   },
   {
-    src: "./slides/03-01-access-join-01.html",
+    src: "./slides/03-access/03-01-access-join-01.html",
     title: "참여자 접속 방법",
     type: "content"
   },
   {
-    src: "./slides/03-02-access-usage-01.html",
+    src: "./slides/03-access/03-02-access-usage-01.html",
     title: "시스템 사용 방법",
     type: "content"
   },
   {
-    src: "./slides/03-03-access-team-01.html",
+    src: "./slides/03-access/03-03-access-team-01.html",
     title: "팀 배정",
     type: "content"
   },
@@ -35,177 +35,407 @@ const slideSources = [
     type: "section"
   },
   {
-    src: "./slides/04-01-quiz-brand-01.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-cover.html",
     title: "브랜드 맞추기",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-description.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-description.html",
     title: "브랜드 맞추기 설명",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-question-01.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-question-01.html",
     title: "브랜드 맞추기 문제 1",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-answer-01.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-answer-01.html",
     title: "브랜드 맞추기 정답 1",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-question-02.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-question-02.html",
     title: "브랜드 맞추기 문제 2",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-answer-02.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-answer-02.html",
     title: "브랜드 맞추기 정답 2",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-question-03.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-question-03.html",
     title: "브랜드 맞추기 문제 3",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-answer-03.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-answer-03.html",
     title: "브랜드 맞추기 정답 3",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-question-04.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-question-04.html",
     title: "브랜드 맞추기 문제 4",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-answer-04.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-answer-04.html",
     title: "브랜드 맞추기 정답 4",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-question-05.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-question-05.html",
     title: "브랜드 맞추기 문제 5",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-answer-05.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-answer-05.html",
     title: "브랜드 맞추기 정답 5",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-question-06.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-question-06.html",
     title: "브랜드 맞추기 문제 6",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-answer-06.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-answer-06.html",
     title: "브랜드 맞추기 정답 6",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-question-07.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-question-07.html",
     title: "브랜드 맞추기 문제 7",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-answer-07.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-answer-07.html",
     title: "브랜드 맞추기 정답 7",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-question-08.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-question-08.html",
     title: "브랜드 맞추기 문제 8",
     type: "content"
   },
   {
-    src: "./slides/04-01-quiz-brand-answer-08.html",
+    src: "./slides/04-01-quiz-brand/04-01-quiz-brand-answer-08.html",
     title: "브랜드 맞추기 정답 8",
     type: "content"
   },
   {
-    src: "./slides/04-02-quiz-emoji-movie-01.html",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-cover.html",
     title: "이모티콘으로 영화 제목 맞추기",
     type: "content"
   },
   {
-    src: "./slides/04-02-quiz-emoji-movie-description.html",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-description.html",
     title: "이모티콘으로 영화 제목 맞추기 설명",
     type: "content"
   },
   {
-    src: "./slides/04-02-quiz-emoji-movie-question-01.html",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-01.html",
     title: "이모티콘으로 영화 제목 맞추기 문제 1",
     type: "content"
   },
   {
-    src: "./slides/04-02-quiz-emoji-movie-answer-01.html",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-01.html",
     title: "이모티콘으로 영화 제목 맞추기 정답 1",
     type: "content"
   },
   {
-    src: "./slides/04-04-quiz-lyrics-01.html",
-    title: "가사 맞추기",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-02.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 2",
     type: "content"
   },
   {
-    src: "./slides/04-04-quiz-lyrics-description.html",
-    title: "가사 맞추기 설명",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-02.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 2",
     type: "content"
   },
   {
-    src: "./slides/04-04-quiz-lyrics-question-01.html",
-    title: "가사 맞추기 문제 1",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-03.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 3",
     type: "content"
   },
   {
-    src: "./slides/04-04-quiz-lyrics-answer-01.html",
-    title: "가사 맞추기 정답 1",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-03.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 3",
     type: "content"
   },
   {
-    src: "./slides/05-section-activity.html",
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-04.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 4",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-04.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 4",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-05.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 5",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-05.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 5",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-06.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 6",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-06.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 6",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-07.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 7",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-07.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 7",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-08.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 8",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-08.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 8",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-09.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 9",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-09.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 9",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-10.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 10",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-10.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 10",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-question-11.html",
+    title: "이모티콘으로 영화 제목 맞추기 문제 11",
+    type: "content"
+  },
+  {
+    src: "./slides/04-02-quiz-emoji-movie/04-02-quiz-emoji-movie-answer-11.html",
+    title: "이모티콘으로 영화 제목 맞추기 정답 11",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-section-activity.html",
     title: "활동 게임",
     type: "section"
   },
   {
-    src: "./slides/05-01-activity-flip-01.html",
-    title: "판뒤집기",
+    src: "./slides/05-activity/05-01-activity-color-board-flip-cover.html",
+    title: "청홍판 뒤집기",
     type: "content"
   },
   {
-    src: "./slides/05-02-activity-pingpong-01.html",
-    title: "탁구공 넣기",
+    src: "./slides/05-activity/05-01-activity-color-board-flip-description.html",
+    title: "청홍판 뒤집기 설명",
     type: "content"
   },
   {
-    src: "./slides/05-03-activity-line-01.html",
-    title: "끝선 맞추기",
+    src: "./slides/05-activity/05-02-activity-tongtong-goal-cover.html",
+    title: "통통 골인!",
     type: "content"
   },
   {
-    src: "./slides/05-04-activity-snack-01.html",
+    src: "./slides/05-activity/05-02-activity-tongtong-goal-description.html",
+    title: "통통 골인! 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-03-activity-bottle-cap-curling-cover.html",
+    title: "병뚜껑 컬링",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-03-activity-bottle-cap-curling-description.html",
+    title: "병뚜껑 컬링 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-04-activity-snack-cover.html",
     title: "과자 따먹기",
     type: "content"
   },
   {
-    src: "./slides/05-05-activity-long-jump-01.html",
+    src: "./slides/05-activity/05-04-activity-snack-description.html",
+    title: "과자 따먹기 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-cover.html",
+    title: "가사 맞추기",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-description.html",
+    title: "가사 맞추기 설명",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-01.html",
+    title: "가사 맞추기 문제 1",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-01.html",
+    title: "가사 맞추기 정답 1",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-02.html",
+    title: "가사 맞추기 문제 2",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-02.html",
+    title: "가사 맞추기 정답 2",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-03.html",
+    title: "가사 맞추기 문제 3",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-03.html",
+    title: "가사 맞추기 정답 3",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-04.html",
+    title: "가사 맞추기 문제 4",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-04.html",
+    title: "가사 맞추기 정답 4",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-05.html",
+    title: "가사 맞추기 문제 5",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-05.html",
+    title: "가사 맞추기 정답 5",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-06.html",
+    title: "가사 맞추기 문제 6",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-06.html",
+    title: "가사 맞추기 정답 6",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-07.html",
+    title: "가사 맞추기 문제 7",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-07.html",
+    title: "가사 맞추기 정답 7",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-08.html",
+    title: "가사 맞추기 문제 8",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-08.html",
+    title: "가사 맞추기 정답 8",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-09.html",
+    title: "가사 맞추기 문제 9",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-09.html",
+    title: "가사 맞추기 정답 9",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-10.html",
+    title: "가사 맞추기 문제 10",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-10.html",
+    title: "가사 맞추기 정답 10",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-11.html",
+    title: "가사 맞추기 문제 11",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-11.html",
+    title: "가사 맞추기 정답 11",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-question-12.html",
+    title: "가사 맞추기 문제 12",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-05-activity-lyrics/05-05-activity-lyrics-answer-12.html",
+    title: "가사 맞추기 정답 12",
+    type: "content"
+  },
+  {
+    src: "./slides/05-activity/05-06-activity-long-jump-cover.html",
     title: "뒤로 멀리뛰기",
     type: "content"
   },
   {
-    src: "./slides/05-06-activity-cola-cider-01.html",
-    title: "콜라사이다 맞추기",
+    src: "./slides/05-activity/05-06-activity-long-jump-description.html",
+    title: "뒤로 멀리뛰기 설명",
     type: "content"
   },
   {
-    src: "./slides/05-07-activity-jump-rope-01.html",
+    src: "./slides/05-activity/05-07-activity-jump-rope-cover.html",
     title: "줄넘기",
     type: "content"
   },
   {
-    src: "./slides/05-08-activity-tug-01.html",
+    src: "./slides/05-activity/05-08-activity-tug-cover.html",
     title: "줄다리기",
     type: "content"
   },
@@ -215,9 +445,29 @@ const slideSources = [
     type: "section"
   },
   {
+    src: "./slides/06-01-winner-ranking.html",
+    title: "우승팀 발표",
+    type: "content"
+  },
+  {
     src: "./slides/07-section-mvp.html",
     title: "개인별 MVP 선정",
     type: "section"
+  },
+  {
+    src: "./slides/07-01-mvp-top-scorer.html",
+    title: "개인 최다 득점 MVP",
+    type: "content"
+  },
+  {
+    src: "./slides/07-02-mvp-quiz-attempts.html",
+    title: "퀴즈 최다 시도 MVP",
+    type: "content"
+  },
+  {
+    src: "./slides/07-03-mvp-activity-scorer.html",
+    title: "활동 게임 최다 득점 MVP",
+    type: "content"
   },
   {
     src: "./slides/04-end.html",

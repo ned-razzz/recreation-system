@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>활동 게임</title>
+  <link rel="stylesheet" href="../../styles/common.css">
+  <style>
+.section-slide {
+  padding: var(--slide-bottom-pad);
+  display: grid;
+  place-items: center;
+  grid-template-rows: 1fr;
+  background: var(--secondary);
+  color: white;
+}
+
+.section-slide::after {
+  content: none;
+}
+
+.section-content {
+  display: grid;
+  gap: clamp(36px, 4vw, 72px);
+  justify-items: center;
+  text-align: center;
+}
+
+.section-slide h2 {
+  color: white;
+  font-size: clamp(82px, 9vw, 178px);
+  line-height: 1;
+  font-weight: 900;
+}
+
+.section-list {
+  display: flex;
+  gap: clamp(14px, 1.35vw, 24px);
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 1420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-list li {
+  padding: 10px 20px;
+  border: 2px solid rgba(255, 255, 255, 0.56);
+  border-radius: var(--radius-pill);
+  color: white;
+  font-size: clamp(23px, 1.9vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+  </style>
+</head>
+<body>
+  <section class="slide section-slide" data-kicker="Section">
+    <div class="section-content">
+      <h2>활동 게임</h2>
+      <ul class="section-list">
+        <li>청홍판 뒤집기</li>
+        <li>통통 골인!</li>
+        <li>병뚜껑 컬링</li>
+        <li>과자 따먹기</li>
+        <li>가사 맞추기</li>
+        <li>뒤로 멀리뛰기</li>
+        <li>줄넘기</li>
+        <li>줄다리기</li>
+      </ul>
+    </div>
+  </section>
+</body>
+</html>
