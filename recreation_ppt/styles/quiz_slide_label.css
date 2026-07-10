@@ -1,0 +1,15 @@
+.content {
+  position: relative;
+}
+
+.slide-label {
+  position: absolute;
+  top: clamp(24px, 2.5vw, 42px);
+  left: clamp(24px, 2.5vw, 42px);
+  z-index: 2;
+  color: var(--secondary);
+  font-size: var(--type-content-title);
+  font-weight: 900;
+  line-height: 1.2;
+  word-break: keep-all;
+}
