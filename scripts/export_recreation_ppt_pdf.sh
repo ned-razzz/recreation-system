@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ppt_dir="$repo_root/recreation_ppt"
+ppt_dir="$repo_root/src/recreation_ppt"
 output_pdf="$repo_root/recreation_ppt.pdf"
 chrome_bin="${CHROME:-}"
 page_width_in="16"
@@ -19,7 +19,7 @@ Convert recreation_ppt HTML slides to a 16:9 PDF using local Chrome/Chromium.
 
 Options:
   -o, --output PATH        Output PDF path. Relative paths use the repo root.
-      --ppt-dir PATH       Presentation directory. Default: recreation_ppt
+      --ppt-dir PATH       Presentation directory. Default: src/recreation_ppt
       --chrome PATH        Chrome/Chromium executable. Auto-detected by default.
       --page-width-in N    PDF page width in inches. Default: 16
       --page-height-in N   PDF page height in inches. Default: 9
