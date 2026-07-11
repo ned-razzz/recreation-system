@@ -5,6 +5,16 @@ const sessionStatus = document.querySelector("#sessionStatus");
 const participantCount = document.querySelector("#participantCount");
 const connectedCount = document.querySelector("#connectedCount");
 const participantRows = document.querySelector("#participantRows");
+const participantMessage = document.querySelector("#participantMessage");
+const openDummyDialogButton = document.querySelector("#openDummyDialogButton");
+const dummyParticipantDialog = document.querySelector("#dummyParticipantDialog");
+const dummyParticipantForm = document.querySelector("#dummyParticipantForm");
+const dummyRealNameInput = document.querySelector("#dummyRealNameInput");
+const dummyNicknameInput = document.querySelector("#dummyNicknameInput");
+const dummyParticipantMessage = document.querySelector("#dummyParticipantMessage");
+const addDummyParticipantButton = document.querySelector("#addDummyParticipantButton");
+const closeDummyDialogButton = document.querySelector("#closeDummyDialogButton");
+const cancelDummyDialogButton = document.querySelector("#cancelDummyDialogButton");
 const lastUpdated = document.querySelector("#lastUpdated");
 const sessionMessage = document.querySelector("#sessionMessage");
 const startSessionButton = document.querySelector("#startSessionButton");
@@ -35,7 +45,7 @@ const scoreRows = document.querySelector("#scoreRows");
 const winningTeam = document.querySelector("#winningTeam");
 const teamRankings = document.querySelector("#teamRankings");
 const participantRankings = document.querySelector("#participantRankings");
-const topScorerMvp = document.querySelector("#topScorerMvp");
+const medianScorerMvp = document.querySelector("#medianScorerMvp");
 const quizChallengerMvp = document.querySelector("#quizChallengerMvp");
 const activityAceMvp = document.querySelector("#activityAceMvp");
 const operatorTokenKey = "recreation.operator_token";
@@ -86,6 +96,7 @@ const connectionLabels = {
   connected: "참가 중",
   disconnected: "일시 연결 끊김",
   session_ended: "세션 종료",
+  dummy: "더미",
 };
 
 const quizLabels = {
@@ -301,7 +312,12 @@ function renderResults(results) {
   );
 
   const automaticMvp = results.automatic_mvp || {};
-  renderAutomaticMvp(topScorerMvp, automaticMvp.top_scorer, "score", "점");
+  renderAutomaticMvp(
+    medianScorerMvp,
+    automaticMvp.median_scorer,
+    "score",
+    "점",
+  );
   renderAutomaticMvp(
     quizChallengerMvp,
     automaticMvp.quiz_challenger,
@@ -339,11 +355,12 @@ function renderAutomaticMvp(element, candidates = [], valueKey, suffix) {
 
 function renderParticipants(participants, session) {
   if (!participants.length) {
-    participantRows.innerHTML = '<tr><td colspan="7" class="empty">참가자 없음</td></tr>';
+    participantRows.innerHTML = '<tr><td colspan="8" class="empty">참가자 없음</td></tr>';
     return;
   }
 
   const disabled = session.status === "active" ? "" : " disabled";
+  const canDeleteDummy = ["active", "ended"].includes(session.status);
   participantRows.innerHTML = participants
     .map((participant) => {
       const status = participant.connection_status;
@@ -361,6 +378,15 @@ function renderParticipants(participants, session) {
           </td>
           <td>${escapeHtml(participant.score ?? 0)}</td>
           <td>${escapeHtml(participant.correct_count ?? 0)}</td>
+          <td>${participant.is_dummy ? `
+            <button
+              class="danger small dummy-delete-button"
+              type="button"
+              data-dummy-delete="${escapeHtml(participant.participant_id)}"
+              data-dummy-name="${escapeHtml(participant.nickname)}"
+              ${canDeleteDummy ? "" : "disabled"}
+            >삭제</button>
+          ` : "-"}</td>
         </tr>
       `;
     })
@@ -402,11 +428,87 @@ function renderState(snapshot) {
   resetSessionButton.disabled = session.status !== "ended";
   addTeamButton.disabled = !sessionActive;
   teamNameInput.disabled = !sessionActive;
+  openDummyDialogButton.disabled = session.status === "ended";
   participantAccessLink.classList.toggle("is-disabled", !sessionActive);
   participantAccessLink.setAttribute(
     "aria-disabled",
     sessionActive ? "false" : "true",
   );
+}
+
+function openDummyParticipantDialog() {
+  dummyParticipantForm.reset();
+  setMessage(dummyParticipantMessage, "");
+  if (typeof dummyParticipantDialog.showModal === "function") {
+    dummyParticipantDialog.showModal();
+  } else {
+    dummyParticipantDialog.setAttribute("open", "");
+  }
+  dummyRealNameInput.focus();
+}
+
+function closeDummyParticipantDialog() {
+  if (typeof dummyParticipantDialog.close === "function") {
+    dummyParticipantDialog.close();
+  } else {
+    dummyParticipantDialog.removeAttribute("open");
+  }
+  dummyParticipantForm.reset();
+  setMessage(dummyParticipantMessage, "");
+}
+
+async function addDummyParticipant(realName, nickname) {
+  addDummyParticipantButton.disabled = true;
+  setMessage(dummyParticipantMessage, "");
+  try {
+    await requestJson("/api/participants/dummies", {
+      method: "POST",
+      body: JSON.stringify({ real_name: realName, nickname }),
+    });
+    closeDummyParticipantDialog();
+    setMessage(participantMessage, `더미 참가자 ${nickname}을(를) 추가했습니다.`);
+  } catch (error) {
+    const messages = {
+      nickname_required: "닉네임을 입력하세요.",
+      real_name_required: "실명을 입력하세요.",
+      session_ended: "종료된 세션에는 더미 참가자를 추가할 수 없습니다.",
+    };
+    setMessage(
+      dummyParticipantMessage,
+      messages[error.message] || "더미 참가자를 추가할 수 없습니다.",
+      true,
+    );
+  } finally {
+    addDummyParticipantButton.disabled = false;
+  }
+}
+
+async function deleteDummyParticipant(participantId, nickname) {
+  const confirmed = window.confirm(
+    `${nickname} 더미 참가자를 삭제할까요? 관련 점수와 MVP 기록도 함께 삭제됩니다.`,
+  );
+  if (!confirmed) {
+    return;
+  }
+
+  setMessage(participantMessage, "");
+  try {
+    await requestJson(
+      `/api/participants/dummies/${encodeURIComponent(participantId)}`,
+      { method: "DELETE" },
+    );
+    setMessage(participantMessage, `더미 참가자 ${nickname}을(를) 삭제했습니다.`);
+  } catch (error) {
+    const messages = {
+      unknown_participant: "이미 삭제되었거나 존재하지 않는 참가자입니다.",
+      not_dummy_participant: "일반 참가자는 이 기능으로 삭제할 수 없습니다.",
+    };
+    setMessage(
+      participantMessage,
+      messages[error.message] || "더미 참가자를 삭제할 수 없습니다.",
+      true,
+    );
+  }
 }
 
 async function fetchSnapshot() {
@@ -668,6 +770,25 @@ teamForm.addEventListener("submit", (event) => {
   addTeam(teamNameInput.value.trim());
 });
 
+openDummyDialogButton.addEventListener("click", openDummyParticipantDialog);
+closeDummyDialogButton.addEventListener("click", closeDummyParticipantDialog);
+cancelDummyDialogButton.addEventListener("click", closeDummyParticipantDialog);
+dummyParticipantDialog.addEventListener("click", (event) => {
+  if (event.target === dummyParticipantDialog) {
+    closeDummyParticipantDialog();
+  }
+});
+dummyParticipantForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const realName = dummyRealNameInput.value.trim();
+  const nickname = dummyNicknameInput.value.trim();
+  if (!realName || !nickname) {
+    setMessage(dummyParticipantMessage, "실명과 닉네임을 모두 입력하세요.", true);
+    return;
+  }
+  addDummyParticipant(realName, nickname);
+});
+
 teamList.addEventListener("click", (event) => {
   const deleteButton = event.target.closest("[data-team-delete]");
   if (!deleteButton) {
@@ -691,6 +812,17 @@ participantRows.addEventListener("change", async (event) => {
   } finally {
     select.disabled = false;
   }
+});
+
+participantRows.addEventListener("click", (event) => {
+  const deleteButton = event.target.closest("[data-dummy-delete]");
+  if (!deleteButton) {
+    return;
+  }
+  deleteDummyParticipant(
+    deleteButton.dataset.dummyDelete,
+    deleteButton.dataset.dummyName,
+  );
 });
 
 scoreForm.addEventListener("submit", (event) => {

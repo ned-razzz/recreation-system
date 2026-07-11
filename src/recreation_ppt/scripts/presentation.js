@@ -456,7 +456,7 @@ const slideSources = [
   },
   {
     src: "./slides/07-01-mvp-top-scorer.html",
-    title: "개인 최다 득점 MVP",
+    title: "개인 평균 득점 MVP",
     type: "content"
   },
   {

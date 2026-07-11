@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>레크레이션 운영 센터</title>
-    <link rel="stylesheet" href="/operator_static/styles.css?v=20260711-4" />
+    <link rel="stylesheet" href="/operator_static/styles.css?v=20260711-6" />
   </head>
   <body>
     <main class="app-shell">
@@ -119,8 +119,18 @@
         <section class="panel">
           <div class="panel-heading">
             <h2>참가자 상태</h2>
-            <span>팀 직접 배정</span>
+            <div class="panel-heading-actions">
+              <span>팀 직접 배정</span>
+              <button
+                class="add-dummy-button"
+                id="openDummyDialogButton"
+                type="button"
+                aria-label="더미 참가자 추가"
+                title="더미 참가자 추가"
+              >+</button>
+            </div>
           </div>
+          <p class="form-message participant-message" id="participantMessage" aria-live="polite"></p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -132,11 +142,12 @@
                   <th>팀</th>
                   <th>점수</th>
                   <th>정답</th>
+                  <th>관리</th>
                 </tr>
               </thead>
               <tbody id="participantRows">
                 <tr>
-                  <td colspan="7" class="empty">참가자 없음</td>
+                  <td colspan="8" class="empty">참가자 없음</td>
                 </tr>
               </tbody>
             </table>
@@ -262,7 +273,7 @@
             <section>
               <h3>MVP 후보</h3>
               <dl class="automatic-mvp-list">
-                <div><dt>최고 득점자</dt><dd id="topScorerMvp">-</dd></div>
+                <div><dt>평균 득점자</dt><dd id="medianScorerMvp">-</dd></div>
                 <div><dt>최다 도전자</dt><dd id="quizChallengerMvp">-</dd></div>
                 <div><dt>활동 게임 에이스</dt><dd id="activityAceMvp">-</dd></div>
               </dl>
@@ -271,6 +282,31 @@
         </section>
       </section>
     </main>
-    <script src="/operator_static/app.js?v=20260711-8" defer></script>
+
+    <dialog class="dummy-dialog" id="dummyParticipantDialog" aria-labelledby="dummyDialogTitle">
+      <form id="dummyParticipantForm">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">DUMMY PARTICIPANT</p>
+            <h2 id="dummyDialogTitle">더미 참가자 추가</h2>
+          </div>
+          <button class="dialog-close" id="closeDummyDialogButton" type="button" aria-label="닫기">×</button>
+        </div>
+        <p class="dialog-description">원격 기기 연결 없이 시스템에만 존재하는 참가자를 추가합니다.</p>
+        <div class="dialog-fields">
+          <label for="dummyRealNameInput">실명</label>
+          <input id="dummyRealNameInput" name="real_name" type="text" maxlength="24" autocomplete="off" required />
+          <label for="dummyNicknameInput">닉네임</label>
+          <input id="dummyNicknameInput" name="nickname" type="text" maxlength="24" autocomplete="off" required />
+        </div>
+        <p class="form-message dialog-message" id="dummyParticipantMessage" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button class="secondary" id="cancelDummyDialogButton" type="button">취소</button>
+          <button class="primary" id="addDummyParticipantButton" type="submit">추가</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/operator_static/app.js?v=20260711-11" defer></script>
   </body>
 </html>

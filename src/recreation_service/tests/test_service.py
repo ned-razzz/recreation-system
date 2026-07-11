@@ -172,7 +172,7 @@ class PresentationTeamRankingTest(unittest.TestCase):
 class PresentationMvpTest(unittest.TestCase):
     def test_mvp_is_available_while_active_and_after_session_ends(self) -> None:
         automatic_mvp = {
-            "top_scorer": [{"nickname": "득점왕", "score": 100}],
+            "median_scorer": [{"nickname": "평균 득점자", "score": 50}],
             "quiz_challenger": [{"nickname": "도전자", "attempt_count": 3}],
             "activity_ace": [{"nickname": "활동왕", "activity_score": 80}],
         }

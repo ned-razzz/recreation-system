@@ -35,6 +35,104 @@ class RecreationRepositoryTest(unittest.TestCase):
         self.assertIn("idx_participants_joined_at", indexes)
         self.assertIn("idx_score_events_participant", indexes)
 
+        with sqlite3.connect(self.db_path) as connection:
+            participant_columns = {
+                row[1]
+                for row in connection.execute("PRAGMA table_info(participants)")
+            }
+        self.assertIn("is_dummy", participant_columns)
+
+    def test_existing_participant_table_gets_dummy_column(self) -> None:
+        legacy_db_path = Path(self.temporary_directory.name) / "legacy.sqlite3"
+        with sqlite3.connect(legacy_db_path) as connection:
+            connection.execute(
+                """
+                CREATE TABLE participants (
+                    participant_id TEXT PRIMARY KEY,
+                    nickname TEXT NOT NULL,
+                    real_name TEXT NOT NULL,
+                    connection_status TEXT NOT NULL,
+                    joined_at TEXT NOT NULL,
+                    last_seen_at TEXT NOT NULL,
+                    team_name TEXT,
+                    correct_count INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
+
+        RecreationRepository(legacy_db_path)
+
+        with sqlite3.connect(legacy_db_path) as connection:
+            column = next(
+                row
+                for row in connection.execute("PRAGMA table_info(participants)")
+                if row[1] == "is_dummy"
+            )
+        self.assertEqual(column[4], "0")
+
+    def test_dummy_participant_is_not_connectable_or_allowed_to_answer(self) -> None:
+        self.repository.start_session()
+        dummy, snapshot = self.repository.add_dummy_participant("더미", "테스트")
+
+        self.assertTrue(dummy["is_dummy"])
+        self.assertTrue(dummy["participant_id"].startswith("D-"))
+        self.assertEqual(dummy["connection_status"], "dummy")
+        self.assertEqual(snapshot["participant_count"], 1)
+        self.assertFalse(
+            self.repository.has_connectable_participant(dummy["participant_id"])
+        )
+
+        self.repository.start_question()
+        with self.assertRaises(HTTPException) as raised:
+            self.repository.submit_answer(dummy["participant_id"])
+        self.assertEqual(raised.exception.detail, "dummy_participant_cannot_answer")
+
+        restored_participant, restored, snapshot = self.repository.join_participant(
+            "일반", "참가자", dummy["participant_id"]
+        )
+        self.assertFalse(restored)
+        self.assertNotEqual(restored_participant["participant_id"], dummy["participant_id"])
+        self.assertEqual(snapshot["participant_count"], 2)
+
+    def test_dummy_delete_removes_scores_and_confirmed_mvp_after_session_end(self) -> None:
+        self.repository.start_session()
+        self.repository.add_team("사랑팀")
+        dummy, _ = self.repository.add_dummy_participant("더미", "테스트")
+        participant_id = dummy["participant_id"]
+        self.repository.set_participant_team(participant_id, "사랑팀")
+        self.repository.add_score(participant_id, 50, "더미 점수")
+        self.repository.confirm_mvp(participant_id)
+        ended = self.repository.end_session()
+
+        ended_dummy = next(
+            participant
+            for participant in ended["participants"]
+            if participant["participant_id"] == participant_id
+        )
+        self.assertEqual(ended_dummy["connection_status"], "dummy")
+
+        snapshot = self.repository.delete_dummy_participant(participant_id)
+
+        self.assertEqual(snapshot["participant_count"], 0)
+        self.assertEqual(snapshot["score_events"], [])
+        self.assertIsNone(snapshot["results"]["confirmed_mvp"])
+        self.assertEqual(snapshot["scores"]["teams"][0]["score"], 0)
+
+    def test_dummy_delete_rejects_regular_participant(self) -> None:
+        self.repository.start_session()
+        participant = self.repository.join_participant("일반", "참가자", None)[0]
+        with self.assertRaises(HTTPException) as raised:
+            self.repository.delete_dummy_participant(participant["participant_id"])
+        self.assertEqual(raised.exception.detail, "not_dummy_participant")
+
+    def test_dummy_can_be_added_and_deleted_before_session_starts(self) -> None:
+        dummy, snapshot = self.repository.add_dummy_participant("준비 더미", "테스트")
+        self.assertEqual(snapshot["session"]["status"], "ready")
+        self.assertEqual(snapshot["participant_count"], 1)
+
+        snapshot = self.repository.delete_dummy_participant(dummy["participant_id"])
+        self.assertEqual(snapshot["participant_count"], 0)
+
     def test_snapshot_and_restore_with_150_participants(self) -> None:
         self.repository.start_session()
         first_participant_id = ""
@@ -164,14 +262,14 @@ class RecreationRepositoryTest(unittest.TestCase):
         self.repository.add_team("사랑팀")
         participants = [
             self.repository.join_participant(nickname, nickname, None)[0]
-            for nickname in ("도전자", "활동왕", "득점왕")
+            for nickname in ("도전자", "활동왕", "고득점자")
         ]
         for participant in participants:
             self.repository.set_participant_team(
                 participant["participant_id"], "사랑팀"
             )
 
-        challenger, activity_ace, top_scorer = participants
+        challenger, activity_ace, high_scorer = participants
         for _ in range(2):
             self.repository.start_question()
             self.repository.submit_answer(challenger["participant_id"])
@@ -183,11 +281,12 @@ class RecreationRepositoryTest(unittest.TestCase):
         self.repository.add_score(
             activity_ace["participant_id"], 60, "컬링", "activity"
         )
-        self.repository.add_score(top_scorer["participant_id"], 100, "보너스")
+        self.repository.add_score(high_scorer["participant_id"], 100, "보너스")
         snapshot = self.repository.snapshot()
         automatic_mvp = snapshot["results"]["automatic_mvp"]
 
-        self.assertEqual(automatic_mvp["top_scorer"][0]["nickname"], "득점왕")
+        self.assertEqual(automatic_mvp["median_scorer"][0]["nickname"], "활동왕")
+        self.assertEqual(automatic_mvp["median_scorer"][0]["score"], 60)
         self.assertEqual(
             automatic_mvp["quiz_challenger"][0]["attempt_count"], 2
         )
@@ -204,6 +303,21 @@ class RecreationRepositoryTest(unittest.TestCase):
             if event["participant_id"] == activity_ace["participant_id"]
         )
         self.assertEqual(activity_event["score_type"], "activity")
+
+    def test_median_scorer_uses_both_middle_scores_for_even_participants(self) -> None:
+        self.repository.start_session()
+        participants = [
+            self.repository.join_participant(str(score), str(score), None)[0]
+            for score in (10, 20, 30, 40)
+        ]
+        for participant, score in zip(participants, (10, 20, 30, 40)):
+            self.repository.add_score(participant["participant_id"], score, "점수")
+
+        candidates = self.repository.snapshot()["results"]["automatic_mvp"][
+            "median_scorer"
+        ]
+
+        self.assertEqual([row["score"] for row in candidates], [20, 30])
 
 
 if __name__ == "__main__":

@@ -56,7 +56,10 @@ class RecreationRepository:
             participant = None
             if participant_id:
                 participant = connection.execute(
-                    "SELECT participant_id FROM participants WHERE participant_id = ?",
+                    """
+                    SELECT participant_id FROM participants
+                    WHERE participant_id = ? AND is_dummy = 0
+                    """,
                     (participant_id,),
                 ).fetchone()
 
@@ -99,12 +102,84 @@ class RecreationRepository:
             snapshot = self._snapshot(connection)
             return self._participant_from_snapshot(snapshot, participant_id), restored, snapshot
 
+    def add_dummy_participant(
+        self, nickname: str, real_name: str
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        normalized_nickname = self._required_text(nickname, "nickname_required")
+        normalized_real_name = self._required_text(real_name, "real_name_required")
+
+        with self._connect(write=True) as connection:
+            self._assert_session_not_ended(connection)
+            participant_id = f"D-{uuid4().hex[:8].upper()}"
+            now = self._now()
+            connection.execute(
+                """
+                INSERT INTO participants (
+                    participant_id, nickname, real_name, connection_status,
+                    joined_at, last_seen_at, is_dummy
+                )
+                VALUES (?, ?, ?, 'dummy', ?, ?, 1)
+                """,
+                (
+                    participant_id,
+                    normalized_nickname,
+                    normalized_real_name,
+                    now,
+                    now,
+                ),
+            )
+            snapshot = self._snapshot(connection)
+            return self._participant_from_snapshot(snapshot, participant_id), snapshot
+
+    def delete_dummy_participant(self, participant_id: str) -> dict[str, Any]:
+        with self._connect(write=True) as connection:
+            session = self._get_session(connection)
+            participant = self._get_participant_row(connection, participant_id)
+            if not participant:
+                raise HTTPException(status_code=404, detail="unknown_participant")
+            if not participant["is_dummy"]:
+                raise HTTPException(status_code=409, detail="not_dummy_participant")
+
+            replacement_status = (
+                "accepting" if session["status"] == "active" else "idle"
+            )
+            connection.execute(
+                """
+                UPDATE quiz_state
+                SET status = ?, candidate_participant_id = NULL,
+                    candidate_received_at = NULL, judged_at = NULL, last_result = NULL
+                WHERE candidate_participant_id = ?
+                """,
+                (replacement_status, participant_id),
+            )
+            connection.execute(
+                "DELETE FROM result_confirmation WHERE mvp_participant_id = ?",
+                (participant_id,),
+            )
+            connection.execute(
+                "DELETE FROM score_events WHERE participant_id = ?",
+                (participant_id,),
+            )
+            connection.execute(
+                "DELETE FROM wrong_limits WHERE participant_id = ?",
+                (participant_id,),
+            )
+            connection.execute(
+                "DELETE FROM quiz_answers WHERE participant_id = ?",
+                (participant_id,),
+            )
+            connection.execute(
+                "DELETE FROM participants WHERE participant_id = ?",
+                (participant_id,),
+            )
+            return self._snapshot(connection)
+
     def set_participant_connection(
         self, participant_id: str, connected: bool
     ) -> dict[str, Any]:
         with self._connect(write=True) as connection:
             participant = self._get_participant_row(connection, participant_id)
-            if participant:
+            if participant and not participant["is_dummy"]:
                 session = self._get_session(connection)
                 connection_status = (
                     "session_ended"
@@ -123,9 +198,10 @@ class RecreationRepository:
                 )
             return self._snapshot(connection)
 
-    def has_participant(self, participant_id: str) -> bool:
+    def has_connectable_participant(self, participant_id: str) -> bool:
         with self._connect() as connection:
-            return self._get_participant_row(connection, participant_id) is not None
+            participant = self._get_participant_row(connection, participant_id)
+            return bool(participant and not participant["is_dummy"])
 
     def add_team(self, name: str) -> dict[str, Any]:
         normalized_name = self._required_text(name, "team_required")
@@ -204,6 +280,7 @@ class RecreationRepository:
                 """
                 UPDATE participants
                 SET connection_status = ?, last_seen_at = ?
+                WHERE is_dummy = 0
                 """,
                 ("session_ended", now),
             )
@@ -278,6 +355,10 @@ class RecreationRepository:
             participant = self._get_participant_row(connection, participant_id)
             if not participant:
                 raise HTTPException(status_code=404, detail="unknown_participant")
+            if participant["is_dummy"]:
+                raise HTTPException(
+                    status_code=409, detail="dummy_participant_cannot_answer"
+                )
 
             if self._wrong_limit_remaining(connection, participant_id) > 0:
                 raise HTTPException(status_code=409, detail="answer_blocked")
@@ -484,7 +565,8 @@ class RecreationRepository:
                     joined_at TEXT NOT NULL,
                     last_seen_at TEXT NOT NULL,
                     team_name TEXT REFERENCES teams(name) ON DELETE SET NULL,
-                    correct_count INTEGER NOT NULL DEFAULT 0
+                    correct_count INTEGER NOT NULL DEFAULT 0,
+                    is_dummy INTEGER NOT NULL DEFAULT 0
                 );
 
                 CREATE TABLE IF NOT EXISTS quiz_state (
@@ -552,6 +634,15 @@ class RecreationRepository:
                     "ALTER TABLE score_events "
                     "ADD COLUMN score_type TEXT NOT NULL DEFAULT 'general'"
                 )
+            participant_columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(participants)")
+            }
+            if "is_dummy" not in participant_columns:
+                connection.execute(
+                    "ALTER TABLE participants "
+                    "ADD COLUMN is_dummy INTEGER NOT NULL DEFAULT 0"
+                )
             connection.execute(
                 """
                 INSERT OR IGNORE INTO session (id, status, started_at, ended_at)
@@ -615,7 +706,7 @@ class RecreationRepository:
             for row in connection.execute(
                 """
                 SELECT participant_id, nickname, real_name, connection_status,
-                    joined_at, last_seen_at, team_name, correct_count
+                    joined_at, last_seen_at, team_name, correct_count, is_dummy
                 FROM participants
                 ORDER BY joined_at, participant_id
                 """
@@ -688,6 +779,7 @@ class RecreationRepository:
             "response_status": response_status,
             "can_answer": can_answer,
             "wrong_limit_remaining": wrong_limit_remaining,
+            "is_dummy": bool(participant["is_dummy"]),
         }
 
     def _response_state(
@@ -818,18 +910,23 @@ class RecreationRepository:
             if winning_team
             else []
         )
-        top_participant_score = (
-            participant_rankings[0]["score"] if participant_rankings else None
-        )
-        top_score_candidates = (
-            [
-                row
-                for row in participant_rankings
-                if row["score"] == top_participant_score
-            ]
-            if top_participant_score is not None
-            else []
-        )
+        median_score_candidates: list[dict[str, Any]] = []
+        if participant_rankings:
+            scores = sorted(row["score"] for row in participant_rankings)
+            middle = len(scores) // 2
+            median_scores = (
+                {scores[middle]}
+                if len(scores) % 2
+                else {scores[middle - 1], scores[middle]}
+            )
+            median_score_candidates = sorted(
+                (
+                    row
+                    for row in participant_rankings
+                    if row["score"] in median_scores
+                ),
+                key=lambda row: (row["score"], row["nickname"]),
+            )
         quiz_attempt_counts = {
             row["participant_id"]: row["attempt_count"]
             for row in connection.execute(
@@ -869,7 +966,7 @@ class RecreationRepository:
             return sorted(candidates, key=lambda row: row["nickname"])
 
         automatic_mvp = {
-            "top_scorer": top_score_candidates if top_participant_score and top_participant_score > 0 else [],
+            "median_scorer": median_score_candidates,
             "quiz_challenger": metric_candidates(quiz_attempt_counts, "attempt_count"),
             "activity_ace": metric_candidates(activity_scores, "activity_score"),
         }
@@ -921,7 +1018,7 @@ class RecreationRepository:
             "winning_team": winning_team,
             "winning_team_candidates": winning_team_candidates,
             "mvp_candidates": {
-                "top_score": top_score_candidates,
+                "median_score": median_score_candidates,
                 "top_correct_count": correct_count_candidates,
                 "winning_team_top_score": winning_team_top_candidates,
             },
@@ -1006,6 +1103,10 @@ class RecreationRepository:
                 else "session_ended"
             )
             raise HTTPException(status_code=409, detail=detail)
+
+    def _assert_session_not_ended(self, connection: sqlite3.Connection) -> None:
+        if self._get_session(connection)["status"] == "ended":
+            raise HTTPException(status_code=409, detail="session_ended")
 
     @staticmethod
     def _required_text(value: str, error_detail: str) -> str:

@@ -31,7 +31,7 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 SRC_DIR = Path(__file__).resolve().parents[1]
@@ -56,6 +56,11 @@ class JoinRequest(BaseModel):
     nickname: str
     real_name: str
     participant_id: str | None = None
+
+
+class DummyParticipantCreateRequest(BaseModel):
+    nickname: str = Field(max_length=24)
+    real_name: str = Field(max_length=24)
 
 
 class TeamCreateRequest(BaseModel):
@@ -343,6 +348,18 @@ class RecreationState:
             self._repository.join_participant, nickname, real_name, participant_id
         )
 
+    async def add_dummy_participant(
+        self, nickname: str, real_name: str
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        return await self._run(
+            self._repository.add_dummy_participant, nickname, real_name
+        )
+
+    async def delete_dummy_participant(self, participant_id: str) -> dict[str, Any]:
+        return await self._run(
+            self._repository.delete_dummy_participant, participant_id
+        )
+
     async def set_participant_connection(
         self, participant_id: str, connected: bool
     ) -> dict[str, Any]:
@@ -350,8 +367,10 @@ class RecreationState:
             self._repository.set_participant_connection, participant_id, connected
         )
 
-    async def has_participant(self, participant_id: str) -> bool:
-        return await self._run(self._repository.has_participant, participant_id)
+    async def has_connectable_participant(self, participant_id: str) -> bool:
+        return await self._run(
+            self._repository.has_connectable_participant, participant_id
+        )
 
     async def add_team(self, name: str) -> dict[str, Any]:
         return await self._run(self._repository.add_team, name)
@@ -775,6 +794,28 @@ async def join_participant(payload: JoinRequest) -> dict[str, Any]:
     }
 
 
+@app.post(
+    "/api/participants/dummies",
+    dependencies=[Depends(require_operator_token)],
+)
+async def add_dummy_participant(
+    payload: DummyParticipantCreateRequest,
+) -> dict[str, Any]:
+    participant, snapshot = await state.add_dummy_participant(
+        payload.nickname, payload.real_name
+    )
+    await connections.publish_state(snapshot)
+    return {"participant": participant, "state": snapshot}
+
+
+@app.delete(
+    "/api/participants/dummies/{participant_id}",
+    dependencies=[Depends(require_operator_token)],
+)
+async def delete_dummy_participant(participant_id: str) -> dict[str, Any]:
+    return await state_response(state.delete_dummy_participant(participant_id))
+
+
 @app.post("/api/session/reset", dependencies=[Depends(require_operator_token)])
 async def reset_session() -> dict[str, Any]:
     return await state_response(state.reset_session())
@@ -909,7 +950,7 @@ async def operator_websocket(websocket: WebSocket) -> None:
 
 @app.websocket("/ws/user/{participant_id}")
 async def user_websocket(websocket: WebSocket, participant_id: str) -> None:
-    if not await state.has_participant(participant_id):
+    if not await state.has_connectable_participant(participant_id):
         await websocket.accept()
         await websocket.send_json({"type": "error", "message": "unknown_participant"})
         await websocket.close(code=1008, reason="unknown_participant")
