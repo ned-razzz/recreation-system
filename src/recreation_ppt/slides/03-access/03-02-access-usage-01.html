@@ -6,21 +6,96 @@
   <title>시스템 사용 방법</title>
   <link rel="stylesheet" href="../../styles/common.css">
   <style>
-.blank-panel {
+.content {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(16px, 1.8vw, 28px);
+  padding: clamp(16px, 1.8vw, 26px);
+}
+
+.guide-step {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(9px, 1vw, 14px);
+  overflow: hidden;
+}
+
+.step-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-number {
+  display: grid;
+  flex: 0 0 auto;
+  width: clamp(36px, 3vw, 48px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: #ffffff;
+  font-size: clamp(18px, 1.45vw, 24px);
+  font-weight: 900;
+}
+
+.step-heading h3 {
+  font-size: clamp(22px, 1.9vw, 31px);
+  line-height: 1.12;
+}
+
+.phone-shot {
+  min-height: 0;
   height: 100%;
   display: grid;
   place-items: center;
-  border: 1px dashed var(--line);
+  overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
+  background: var(--surface-soft);
   box-shadow: var(--shadow-card);
-  color: var(--faint-text);
-  font-size: var(--type-content-title);
-  font-weight: 800;
+  padding: clamp(8px, .8vw, 12px);
+}
+
+.phone-shot img {
+  display: block;
+  width: auto;
+  min-height: 0;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: clamp(10px, 1vw, 16px);
+  box-shadow: 0 10px 24px rgba(23, 32, 51, .14);
+}
+
+.guide-step p {
+  min-height: 2.5em;
+  color: var(--muted-text);
+  font-size: clamp(16px, 1.25vw, 21px);
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+  word-break: keep-all;
 }
 
 @media (max-width: 900px) {
-  .blank-panel {
-    min-height: 420px;
+  .content {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .step-heading {
+    gap: 6px;
+  }
+
+  .step-number {
+    width: 32px;
+  }
+
+  .guide-step p {
+    font-size: 14px;
   }
 }
   </style>
@@ -31,7 +106,38 @@
       <h2>시스템 사용 방법</h2>
     </div>
     <div class="content">
-      <div class="blank-panel"></div>
+      <article class="guide-step">
+        <div class="step-heading">
+          <span class="step-number">1</span>
+          <h3>참가 정보 입력</h3>
+        </div>
+        <div class="phone-shot">
+          <img src="../../assets/user_gui_usage/join.png" alt="실명과 닉네임을 입력하는 참가 화면">
+        </div>
+        <p>실명과 닉네임을 입력하고<br><strong>접속하기</strong>를 누릅니다.</p>
+      </article>
+
+      <article class="guide-step">
+        <div class="step-heading">
+          <span class="step-number">2</span>
+          <h3>로비에서 대기</h3>
+        </div>
+        <div class="phone-shot">
+          <img src="../../assets/user_gui_usage/lobby.png" alt="내 정보와 팀을 확인하는 참가자 로비 화면">
+        </div>
+        <p>내 정보와 배정된 팀을 확인하고<br>진행을 기다립니다.</p>
+      </article>
+
+      <article class="guide-step">
+        <div class="step-heading">
+          <span class="step-number">3</span>
+          <h3>활동에 참여</h3>
+        </div>
+        <div class="phone-shot">
+          <img src="../../assets/user_gui_usage/activity.png" alt="정답 버튼과 점수 및 순위를 확인하는 활동 화면">
+        </div>
+        <p><strong>활동</strong>에서 정답 버튼을 누르고<br>점수와 순위를 확인합니다.</p>
+      </article>
     </div>
   </section>
 </body>
