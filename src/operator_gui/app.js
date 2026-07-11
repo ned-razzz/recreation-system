@@ -27,6 +27,7 @@ const candidateInfo = document.querySelector("#candidateInfo");
 const quizMessage = document.querySelector("#quizMessage");
 const scoreForm = document.querySelector("#scoreForm");
 const scoreParticipantSelect = document.querySelector("#scoreParticipantSelect");
+const scoreTypeSelect = document.querySelector("#scoreTypeSelect");
 const scorePointsInput = document.querySelector("#scorePointsInput");
 const addScoreButton = document.querySelector("#addScoreButton");
 const scoreMessage = document.querySelector("#scoreMessage");
@@ -34,9 +35,9 @@ const scoreRows = document.querySelector("#scoreRows");
 const winningTeam = document.querySelector("#winningTeam");
 const teamRankings = document.querySelector("#teamRankings");
 const participantRankings = document.querySelector("#participantRankings");
-const mvpParticipantSelect = document.querySelector("#mvpParticipantSelect");
-const confirmMvpButton = document.querySelector("#confirmMvpButton");
-const mvpMessage = document.querySelector("#mvpMessage");
+const topScorerMvp = document.querySelector("#topScorerMvp");
+const quizChallengerMvp = document.querySelector("#quizChallengerMvp");
+const activityAceMvp = document.querySelector("#activityAceMvp");
 
 let socket;
 let reconnectTimer;
@@ -217,18 +218,16 @@ function renderScoreControls(participants, quiz, session) {
 
   scoreParticipantSelect.innerHTML = participantOptions(selectedParticipantId);
   scoreParticipantSelect.disabled = !sessionActive || !participants.length;
+  scoreTypeSelect.disabled = !sessionActive || !participants.length;
   scorePointsInput.disabled = !sessionActive || !participants.length;
   addScoreButton.disabled = !sessionActive || !participants.length;
 
-  mvpParticipantSelect.innerHTML = participantOptions(mvpParticipantSelect.value);
-  mvpParticipantSelect.disabled = !sessionActive || !participants.length;
-  confirmMvpButton.disabled = !sessionActive || !participants.length;
 }
 
 function renderScoreEvents(scoreEvents, session) {
   const disabled = session.status === "active" ? "" : " disabled";
   if (!scoreEvents.length) {
-    scoreRows.innerHTML = '<tr><td colspan="3" class="empty">점수 이력 없음</td></tr>';
+    scoreRows.innerHTML = '<tr><td colspan="4" class="empty">점수 이력 없음</td></tr>';
     return;
   }
 
@@ -237,6 +236,7 @@ function renderScoreEvents(scoreEvents, session) {
       (event) => `
         <tr data-score-id="${escapeHtml(event.score_id)}">
           <td>${escapeHtml(event.nickname)}</td>
+          <td>${event.score_type === "activity" ? "활동 게임" : "기타"}</td>
           <td>
             <input class="score-edit-points" type="number" step="1" value="${escapeHtml(event.points)}"${disabled} />
           </td>
@@ -270,6 +270,21 @@ function renderResults(results) {
     results.team_rankings || [],
     (row) => `${row.rank}위 ${row.team} ${row.score}점`,
   );
+
+  const automaticMvp = results.automatic_mvp || {};
+  renderAutomaticMvp(topScorerMvp, automaticMvp.top_scorer, "score", "점");
+  renderAutomaticMvp(
+    quizChallengerMvp,
+    automaticMvp.quiz_challenger,
+    "attempt_count",
+    "회 시도",
+  );
+  renderAutomaticMvp(
+    activityAceMvp,
+    automaticMvp.activity_ace,
+    "activity_score",
+    "점",
+  );
   renderRankingList(
     participantRankings,
     results.participant_rankings || [],
@@ -277,12 +292,20 @@ function renderResults(results) {
       `${row.rank}위 ${row.nickname} ${row.score}점 / 정답 ${row.correct_count}회`,
   );
 
-  if (results.confirmed_mvp) {
-    const team = results.confirmed_mvp.team ? ` / ${results.confirmed_mvp.team}` : "";
-    setMessage(mvpMessage, `확정 MVP: ${results.confirmed_mvp.nickname}${team}`);
-  } else {
-    setMessage(mvpMessage, "");
+}
+
+function renderAutomaticMvp(element, candidates = [], valueKey, suffix) {
+  if (!candidates.length) {
+    element.textContent = "-";
+    return;
   }
+  element.textContent = candidates
+    .slice(0, 3)
+    .map((candidate) => {
+      const team = candidate.team ? ` / ${candidate.team}` : "";
+      return `${candidate.nickname}${team} (${candidate[valueKey]}${suffix})`;
+    })
+    .join(", ");
 }
 
 function renderParticipants(participants, session) {
@@ -500,13 +523,17 @@ async function judgeCorrectCandidate() {
   }
 }
 
-async function addScore(participantId, points) {
+async function addScore(participantId, points, scoreType) {
   addScoreButton.disabled = true;
   setMessage(scoreMessage, "");
   try {
     await requestJson("/api/scores", {
       method: "POST",
-      body: JSON.stringify({ participant_id: participantId, points }),
+      body: JSON.stringify({
+        participant_id: participantId,
+        points,
+        score_type: scoreType,
+      }),
     });
   } catch (error) {
     const message =
@@ -541,26 +568,6 @@ async function updateScore(scoreId, points) {
         ? "종료된 세션에서는 점수를 수정할 수 없습니다."
         : "점수를 수정할 수 없습니다.";
     setMessage(scoreMessage, message, true);
-  }
-}
-
-async function confirmMvp(participantId) {
-  setMessage(mvpMessage, "");
-  try {
-    await requestJson("/api/results/confirm", {
-      method: "POST",
-      body: JSON.stringify({ participant_id: participantId }),
-    });
-  } catch (error) {
-    const message =
-      error.message === "unknown_participant"
-        ? "참가자를 찾을 수 없습니다."
-        : error.message === "session_not_started"
-        ? "세션 시작 후 MVP를 확정할 수 있습니다."
-        : error.message === "session_ended"
-        ? "종료된 세션에서는 MVP를 확정할 수 없습니다."
-        : "MVP를 확정할 수 없습니다.";
-    setMessage(mvpMessage, message, true);
   }
 }
 
@@ -642,7 +649,11 @@ scoreForm.addEventListener("submit", (event) => {
     return;
   }
 
-  addScore(scoreParticipantSelect.value, Number(scorePointsInput.value));
+  addScore(
+    scoreParticipantSelect.value,
+    Number(scorePointsInput.value),
+    scoreTypeSelect.value,
+  );
 });
 
 scoreParticipantSelect.addEventListener("change", () => {
@@ -658,15 +669,6 @@ scoreRows.addEventListener("click", (event) => {
   const row = button.closest("[data-score-id]");
   const pointsInput = row.querySelector(".score-edit-points");
   updateScore(row.dataset.scoreId, Number(pointsInput.value));
-});
-
-confirmMvpButton.addEventListener("click", () => {
-  if (!mvpParticipantSelect.value) {
-    setMessage(mvpMessage, "참가자를 선택하세요.", true);
-    return;
-  }
-
-  confirmMvp(mvpParticipantSelect.value);
 });
 
 window.addEventListener("hashchange", activatePageFromHash);

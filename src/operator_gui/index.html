@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>레크레이션 운영 센터</title>
-    <link rel="stylesheet" href="/operator_static/styles.css?v=20260711-3" />
+    <link rel="stylesheet" href="/operator_static/styles.css?v=20260711-4" />
   </head>
   <body>
     <main class="app-shell">
@@ -190,6 +190,11 @@
           <form class="score-form" id="scoreForm">
             <label for="scoreParticipantSelect">참가자</label>
             <select id="scoreParticipantSelect" required disabled></select>
+            <label for="scoreTypeSelect">구분</label>
+            <select id="scoreTypeSelect" disabled>
+              <option value="general">기타</option>
+              <option value="activity">활동 게임</option>
+            </select>
             <label for="scorePointsInput">점수</label>
             <input
               id="scorePointsInput"
@@ -209,13 +214,14 @@
               <thead>
                 <tr>
                   <th>참가자</th>
+                  <th>구분</th>
                   <th>점수</th>
                   <th>수정</th>
                 </tr>
               </thead>
               <tbody id="scoreRows">
                 <tr>
-                  <td colspan="3" class="empty">점수 이력 없음</td>
+                  <td colspan="4" class="empty">점수 이력 없음</td>
                 </tr>
               </tbody>
             </table>
@@ -227,15 +233,15 @@
       <section class="page" data-page="results" aria-labelledby="resultsTitle">
         <div class="page-heading">
           <h2 id="resultsTitle">순위 선정</h2>
-          <span>최종 순위를 확인하고 MVP를 확정합니다.</span>
+          <span>점수 순위와 MVP 후보를 확인합니다.</span>
         </div>
 
         <section class="panel results-panel">
           <div class="panel-heading">
-            <h2>순위 선정</h2>
+            <h2>순위</h2>
             <span id="winningTeam">우승 팀 없음</span>
           </div>
-          <div class="results-grid">
+          <div class="results-grid rankings-grid">
             <section>
               <h3>팀 순위</h3>
               <ol class="ranking-list" id="teamRankings"></ol>
@@ -244,18 +250,27 @@
               <h3>참가자 순위</h3>
               <ol class="ranking-list" id="participantRankings"></ol>
             </section>
+          </div>
+        </section>
+
+        <section class="panel results-panel">
+          <div class="panel-heading">
+            <h2>MVP</h2>
+            <span>항목별 후보 최대 3명</span>
+          </div>
+          <div class="results-grid mvp-grid">
             <section>
-              <h3>MVP 확정</h3>
-              <select id="mvpParticipantSelect" disabled></select>
-              <button class="primary" id="confirmMvpButton" type="button" disabled>
-                MVP 확정
-              </button>
-              <p class="form-message" id="mvpMessage"></p>
+              <h3>MVP 후보</h3>
+              <dl class="automatic-mvp-list">
+                <div><dt>최고 득점자</dt><dd id="topScorerMvp">-</dd></div>
+                <div><dt>최다 도전자</dt><dd id="quizChallengerMvp">-</dd></div>
+                <div><dt>활동 게임 에이스</dt><dd id="activityAceMvp">-</dd></div>
+              </dl>
             </section>
           </div>
         </section>
       </section>
     </main>
-    <script src="/operator_static/app.js?v=20260711-5" defer></script>
+    <script src="/operator_static/app.js?v=20260711-7" defer></script>
   </body>
 </html>

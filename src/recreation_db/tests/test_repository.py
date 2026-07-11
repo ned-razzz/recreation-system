@@ -159,6 +159,52 @@ class RecreationRepositoryTest(unittest.TestCase):
             ).fetchone()
         self.assertIsNone(legacy_index)
 
+    def test_automatic_mvp_categories_use_their_own_metrics(self) -> None:
+        self.repository.start_session()
+        self.repository.add_team("사랑팀")
+        participants = [
+            self.repository.join_participant(nickname, nickname, None)[0]
+            for nickname in ("도전자", "활동왕", "득점왕")
+        ]
+        for participant in participants:
+            self.repository.set_participant_team(
+                participant["participant_id"], "사랑팀"
+            )
+
+        challenger, activity_ace, top_scorer = participants
+        for _ in range(2):
+            self.repository.start_question()
+            self.repository.submit_answer(challenger["participant_id"])
+            self.repository.judge_answer("wrong")
+        self.repository.start_question()
+        self.repository.submit_answer(activity_ace["participant_id"])
+        self.repository.judge_answer("wrong")
+
+        self.repository.add_score(
+            activity_ace["participant_id"], 60, "컬링", "activity"
+        )
+        self.repository.add_score(top_scorer["participant_id"], 100, "보너스")
+        snapshot = self.repository.snapshot()
+        automatic_mvp = snapshot["results"]["automatic_mvp"]
+
+        self.assertEqual(automatic_mvp["top_scorer"][0]["nickname"], "득점왕")
+        self.assertEqual(
+            automatic_mvp["quiz_challenger"][0]["attempt_count"], 2
+        )
+        self.assertEqual(
+            automatic_mvp["quiz_challenger"][0]["nickname"], "도전자"
+        )
+        self.assertEqual(
+            automatic_mvp["activity_ace"][0]["activity_score"], 60
+        )
+        self.assertEqual(automatic_mvp["activity_ace"][0]["nickname"], "활동왕")
+        activity_event = next(
+            event
+            for event in snapshot["score_events"]
+            if event["participant_id"] == activity_ace["participant_id"]
+        )
+        self.assertEqual(activity_event["score_type"], "activity")
+
 
 if __name__ == "__main__":
     unittest.main()

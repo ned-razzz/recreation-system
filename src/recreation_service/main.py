@@ -71,11 +71,13 @@ class ScoreCreateRequest(BaseModel):
     participant_id: str
     points: int
     reason: str | None = None
+    score_type: str = "general"
 
 
 class ScoreUpdateRequest(BaseModel):
     points: int
     reason: str | None = None
+    score_type: str | None = None
 
 
 class MvpConfirmRequest(BaseModel):
@@ -253,14 +255,15 @@ def build_presentation_state(snapshot: dict[str, Any]) -> dict[str, Any]:
         "results": {
             "winning_team": snapshot["results"]["winning_team"],
             "mvp_candidates": snapshot["results"]["mvp_candidates"],
+            "automatic_mvp": snapshot["results"]["automatic_mvp"],
             "confirmed_mvp": snapshot["results"]["confirmed_mvp"],
         },
     }
 
 
 def build_presentation_team_ranking(snapshot: dict[str, Any]) -> dict[str, Any]:
-    if snapshot["session"]["status"] != "ended":
-        raise HTTPException(status_code=409, detail="session_not_ended")
+    if snapshot["session"]["status"] == "ready":
+        raise HTTPException(status_code=409, detail="session_not_started")
 
     nicknames_by_team: dict[str, list[str]] = {
         team: [] for team in snapshot["teams"]
@@ -281,6 +284,15 @@ def build_presentation_team_ranking(snapshot: dict[str, Any]) -> dict[str, Any]:
     ]
     rankings.sort(key=lambda row: (row["rank"], row["team"]))
     return {"type": "team_ranking", "rankings": rankings}
+
+
+def build_presentation_mvp(snapshot: dict[str, Any]) -> dict[str, Any]:
+    if snapshot["session"]["status"] == "ready":
+        raise HTTPException(status_code=409, detail="session_not_started")
+    return {
+        "type": "mvp_results",
+        "categories": snapshot["results"]["automatic_mvp"],
+    }
 
 
 def build_qr_png_response(url: str) -> Response:
@@ -359,16 +371,34 @@ class RecreationState:
         return await self._run(self._repository.judge_answer, result)
 
     async def add_score(
-        self, participant_id: str, points: int, reason: str | None
+        self,
+        participant_id: str,
+        points: int,
+        reason: str | None,
+        score_type: str,
     ) -> dict[str, Any]:
         return await self._run(
-            self._repository.add_score, participant_id, points, reason
+            self._repository.add_score,
+            participant_id,
+            points,
+            reason,
+            score_type,
         )
 
     async def update_score(
-        self, score_id: str, points: int, reason: str | None
+        self,
+        score_id: str,
+        points: int,
+        reason: str | None,
+        score_type: str | None,
     ) -> dict[str, Any]:
-        return await self._run(self._repository.update_score, score_id, points, reason)
+        return await self._run(
+            self._repository.update_score,
+            score_id,
+            points,
+            reason,
+            score_type,
+        )
 
     async def confirm_mvp(self, participant_id: str) -> dict[str, Any]:
         return await self._run(self._repository.confirm_mvp, participant_id)
@@ -692,6 +722,11 @@ async def get_presentation_team_ranking() -> dict[str, Any]:
     return build_presentation_team_ranking(await state.snapshot())
 
 
+@app.get("/api/presentation/mvp")
+async def get_presentation_mvp() -> dict[str, Any]:
+    return build_presentation_mvp(await state.snapshot())
+
+
 @app.get("/api/qr")
 async def get_qr(url: str = Query(..., min_length=1, max_length=2048)) -> Response:
     parsed_url = urlparse(url)
@@ -763,14 +798,24 @@ async def judge_answer(payload: QuizJudgmentRequest) -> dict[str, Any]:
 @app.post("/api/scores")
 async def add_score(payload: ScoreCreateRequest) -> dict[str, Any]:
     return await state_response(
-        state.add_score(payload.participant_id, payload.points, payload.reason)
+        state.add_score(
+            payload.participant_id,
+            payload.points,
+            payload.reason,
+            payload.score_type,
+        )
     )
 
 
 @app.patch("/api/scores/{score_id}")
 async def update_score(score_id: str, payload: ScoreUpdateRequest) -> dict[str, Any]:
     return await state_response(
-        state.update_score(score_id, payload.points, payload.reason)
+        state.update_score(
+            score_id,
+            payload.points,
+            payload.reason,
+            payload.score_type,
+        )
     )
 
 

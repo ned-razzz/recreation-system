@@ -40,7 +40,7 @@
 .record { width: fit-content; margin-top: clamp(6px, 1vw, 14px); padding: 10px 22px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-deep); font-size: clamp(26px, 2.5vw, 42px); font-weight: 950; }
   </style>
 </head>
-<body>
+<body data-mvp-category="quiz_challenger" data-mvp-metric="attempt_count" data-mvp-suffix="회 시도">
   <section class="slide mvp-slide">
     <header class="mvp-header">
       <p>QUIZ MVP</p>
@@ -51,12 +51,13 @@
         <p class="mvp-badge">최다 도전자</p>
         <div class="mvp-info">
           <p class="category">멈추지 않는 도전</p>
-          <p class="person-name" id="quizAttemptsName">이은혜</p>
-          <p class="team-name" id="quizAttemptsTeam">은혜팀</p>
-          <p class="record" id="quizAttemptsCount">총 18회 시도</p>
+          <p class="person-name" id="quizAttemptsName">-</p>
+          <p class="team-name" id="quizAttemptsTeam">-</p>
+          <p class="record" id="quizAttemptsCount">-</p>
         </div>
       </article>
     </main>
   </section>
+  <script src="../scripts/mvp.js"></script>
 </body>
 </html>

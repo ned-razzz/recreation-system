@@ -13,6 +13,7 @@ from src.recreation_service.main import (
     ConnectionManager,
     build_access_info,
     build_presentation_access_info,
+    build_presentation_mvp,
     build_presentation_team_ranking,
     get_configured_base_url,
 )
@@ -137,12 +138,51 @@ class PresentationTeamRankingTest(unittest.TestCase):
             ],
         )
 
-    def test_ranking_is_blocked_before_session_ends(self) -> None:
+    def test_ranking_is_available_while_session_is_active(self) -> None:
+        response = build_presentation_team_ranking(
+            self.snapshot("active")  # type: ignore[arg-type]
+        )
+
+        self.assertEqual(response["rankings"][0]["team"], "사랑팀")
+
+    def test_ranking_is_blocked_before_session_starts(self) -> None:
         with self.assertRaises(HTTPException) as raised:
-            build_presentation_team_ranking(self.snapshot("active"))  # type: ignore[arg-type]
+            build_presentation_team_ranking(
+                self.snapshot("ready")  # type: ignore[arg-type]
+            )
 
         self.assertEqual(raised.exception.status_code, 409)
-        self.assertEqual(raised.exception.detail, "session_not_ended")
+        self.assertEqual(raised.exception.detail, "session_not_started")
+
+
+class PresentationMvpTest(unittest.TestCase):
+    def test_mvp_is_available_while_active_and_after_session_ends(self) -> None:
+        automatic_mvp = {
+            "top_scorer": [{"nickname": "득점왕", "score": 100}],
+            "quiz_challenger": [{"nickname": "도전자", "attempt_count": 3}],
+            "activity_ace": [{"nickname": "활동왕", "activity_score": 80}],
+        }
+        ended_snapshot = {
+            "session": {"status": "ended"},
+            "results": {"automatic_mvp": automatic_mvp},
+        }
+
+        response = build_presentation_mvp(ended_snapshot)
+        self.assertEqual(response["categories"], automatic_mvp)
+
+        active_snapshot = {**ended_snapshot, "session": {"status": "active"}}
+        active_response = build_presentation_mvp(active_snapshot)
+        self.assertEqual(active_response["categories"], automatic_mvp)
+
+    def test_mvp_is_blocked_before_session_starts(self) -> None:
+        ready_snapshot = {
+            "session": {"status": "ready"},
+            "results": {"automatic_mvp": {}},
+        }
+        with self.assertRaises(HTTPException) as raised:
+            build_presentation_mvp(ready_snapshot)
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertEqual(raised.exception.detail, "session_not_started")
 
 
 class ConnectionManagerTest(unittest.IsolatedAsyncioTestCase):

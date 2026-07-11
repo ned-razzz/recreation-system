@@ -40,7 +40,7 @@
 .record { width: fit-content; margin-top: clamp(6px, 1vw, 14px); padding: 10px 22px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-deep); font-size: clamp(26px, 2.5vw, 42px); font-weight: 950; }
   </style>
 </head>
-<body>
+<body data-mvp-category="activity_ace" data-mvp-metric="activity_score" data-mvp-suffix="점">
   <section class="slide mvp-slide">
     <header class="mvp-header">
       <p>ACTIVITY MVP</p>
@@ -51,12 +51,13 @@
         <p class="mvp-badge">활동 게임 에이스</p>
         <div class="mvp-info">
           <p class="category">오늘의 활동왕</p>
-          <p class="person-name" id="activityScorerName">박소망</p>
-          <p class="team-name" id="activityScorerTeam">소망팀</p>
-          <p class="record" id="activityScorerScore">240점</p>
+          <p class="person-name" id="activityScorerName">-</p>
+          <p class="team-name" id="activityScorerTeam">-</p>
+          <p class="record" id="activityScorerScore">-</p>
         </div>
       </article>
     </main>
   </section>
+  <script src="../scripts/mvp.js"></script>
 </body>
 </html>

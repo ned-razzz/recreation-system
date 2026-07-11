@@ -366,8 +366,13 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def add_score(
-        self, participant_id: str, points: int, reason: str | None
+        self,
+        participant_id: str,
+        points: int,
+        reason: str | None,
+        score_type: str = "general",
     ) -> dict[str, Any]:
+        normalized_score_type = self._score_type(score_type)
         with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             if not self._get_participant_row(connection, participant_id):
@@ -377,15 +382,17 @@ class RecreationRepository:
             connection.execute(
                 """
                 INSERT INTO score_events (
-                    score_id, participant_id, points, reason, created_at, updated_at
+                    score_id, participant_id, points, reason, score_type,
+                    created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     f"SC-{uuid4().hex[:10].upper()}",
                     participant_id,
                     points,
                     (reason or "").strip(),
+                    normalized_score_type,
                     now,
                     now,
                 ),
@@ -393,24 +400,39 @@ class RecreationRepository:
             return self._snapshot(connection)
 
     def update_score(
-        self, score_id: str, points: int, reason: str | None
+        self,
+        score_id: str,
+        points: int,
+        reason: str | None,
+        score_type: str | None = None,
     ) -> dict[str, Any]:
         with self._connect(write=True) as connection:
             self._assert_session_active(connection)
             existing = connection.execute(
-                "SELECT score_id FROM score_events WHERE score_id = ?",
+                "SELECT score_id, score_type FROM score_events WHERE score_id = ?",
                 (score_id,),
             ).fetchone()
             if not existing:
                 raise HTTPException(status_code=404, detail="unknown_score")
 
+            normalized_score_type = (
+                self._score_type(score_type)
+                if score_type is not None
+                else existing["score_type"]
+            )
             connection.execute(
                 """
                 UPDATE score_events
-                SET points = ?, reason = ?, updated_at = ?
+                SET points = ?, reason = ?, score_type = ?, updated_at = ?
                 WHERE score_id = ?
                 """,
-                (points, (reason or "").strip(), self._now(), score_id),
+                (
+                    points,
+                    (reason or "").strip(),
+                    normalized_score_type,
+                    self._now(),
+                    score_id,
+                ),
             )
             return self._snapshot(connection)
 
@@ -495,6 +517,7 @@ class RecreationRepository:
                     participant_id TEXT NOT NULL REFERENCES participants(participant_id),
                     points INTEGER NOT NULL,
                     reason TEXT NOT NULL DEFAULT '',
+                    score_type TEXT NOT NULL DEFAULT 'general',
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
@@ -520,6 +543,15 @@ class RecreationRepository:
             connection.execute(
                 "DROP INDEX IF EXISTS uq_quiz_answers_accepted_question"
             )
+            score_event_columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(score_events)")
+            }
+            if "score_type" not in score_event_columns:
+                connection.execute(
+                    "ALTER TABLE score_events "
+                    "ADD COLUMN score_type TEXT NOT NULL DEFAULT 'general'"
+                )
             connection.execute(
                 """
                 INSERT OR IGNORE INTO session (id, status, started_at, ended_at)
@@ -751,6 +783,7 @@ class RecreationRepository:
                 "team": row["team_name"],
                 "points": row["points"],
                 "reason": row["reason"],
+                "score_type": row["score_type"],
                 "created_at": row["created_at"],
                 "updated_at": row["updated_at"],
             }
@@ -758,7 +791,8 @@ class RecreationRepository:
                 """
                 SELECT score_events.score_id, score_events.participant_id,
                     participants.nickname, participants.team_name, score_events.points,
-                    score_events.reason, score_events.created_at, score_events.updated_at
+                    score_events.reason, score_events.score_type,
+                    score_events.created_at, score_events.updated_at
                 FROM score_events
                 JOIN participants
                     ON participants.participant_id = score_events.participant_id
@@ -796,6 +830,49 @@ class RecreationRepository:
             if top_participant_score is not None
             else []
         )
+        quiz_attempt_counts = {
+            row["participant_id"]: row["attempt_count"]
+            for row in connection.execute(
+                """
+                SELECT participant_id, COUNT(*) AS attempt_count
+                FROM quiz_answers
+                WHERE accepted = 1
+                GROUP BY participant_id
+                """
+            ).fetchall()
+        }
+        activity_scores = {
+            row["participant_id"]: row["activity_score"]
+            for row in connection.execute(
+                """
+                SELECT participant_id, COALESCE(SUM(points), 0) AS activity_score
+                FROM score_events
+                WHERE score_type = 'activity'
+                GROUP BY participant_id
+                """
+            ).fetchall()
+        }
+
+        def metric_candidates(
+            values: dict[str, int], metric_name: str
+        ) -> list[dict[str, Any]]:
+            top_value = max(values.values(), default=0)
+            if top_value <= 0:
+                return []
+            candidates = []
+            for participant in participants:
+                if values.get(participant["participant_id"], 0) != top_value:
+                    continue
+                candidate = self._ranking_participant(participant)
+                candidate[metric_name] = top_value
+                candidates.append(candidate)
+            return sorted(candidates, key=lambda row: row["nickname"])
+
+        automatic_mvp = {
+            "top_scorer": top_score_candidates if top_participant_score and top_participant_score > 0 else [],
+            "quiz_challenger": metric_candidates(quiz_attempt_counts, "attempt_count"),
+            "activity_ace": metric_candidates(activity_scores, "activity_score"),
+        }
         top_correct_count = max(
             (participant["correct_count"] for participant in participants), default=0
         )
@@ -848,6 +925,7 @@ class RecreationRepository:
                 "top_correct_count": correct_count_candidates,
                 "winning_team_top_score": winning_team_top_candidates,
             },
+            "automatic_mvp": automatic_mvp,
             "confirmed_mvp": confirmed_mvp,
         }
 
@@ -934,6 +1012,13 @@ class RecreationRepository:
         normalized = value.strip()
         if not normalized:
             raise HTTPException(status_code=400, detail=error_detail)
+        return normalized
+
+    @staticmethod
+    def _score_type(value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"general", "activity"}:
+            raise HTTPException(status_code=400, detail="invalid_score_type")
         return normalized
 
     def _participant_from_snapshot(
