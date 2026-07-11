@@ -32,10 +32,15 @@ python3 -m venv .venv
 
 ```bash
 cd src/recreation_service
-.venv/bin/python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+RECREATION_OPERATOR_TOKEN='nedrazzz' \
+  .venv/bin/python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 - 운영자 화면: `http://127.0.0.1:8000/operator`
+
+운영자 화면을 처음 열면 `RECREATION_OPERATOR_TOKEN` 값을 묻는다. 기본 토큰은
+`nedrazzz`이며, 환경 변수로 다른 값을 지정할 수 있다. 주소에
+`/operator?token=...`을 사용하면 해당 토큰을 브라우저에 저장할 수도 있다.
 - 참가자 접속 안내: `http://127.0.0.1:8000/connect`
 - 참가자 화면: `http://127.0.0.1:8000/user`
 
@@ -45,7 +50,8 @@ cd src/recreation_service
 
 ```bash
 cd src/recreation_service
-.venv/bin/python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+RECREATION_OPERATOR_TOKEN='nedrazzz' \
+  .venv/bin/python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 1. PC와 스마트폰을 같은 Wi-Fi에 연결한다.

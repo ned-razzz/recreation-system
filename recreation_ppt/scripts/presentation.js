@@ -495,11 +495,15 @@ let index = 0;
 let wheelLocked = false;
 let agendaOpen = false;
 let agendaLinks = [];
-const boundFrameDocuments = new WeakSet();
 const boundFrameWindows = new WeakSet();
 
 function isEditableBrandAnswerSlide(src) {
   return /04-01-quiz-brand-answer-\d+\.html$/.test(src);
+}
+
+function refreshActiveSlide() {
+  const frame = slides[index]?.querySelector(".slide-frame");
+  frame?.contentWindow?.postMessage({ type: "recreation-slide-activate" }, "*");
 }
 
 function slideFrameSrc(src) {
@@ -591,9 +595,6 @@ function renderSlides() {
 
     slide.appendChild(frame);
     slidesContainer.appendChild(slide);
-    if (!isEditableFrame) {
-      bindFrameControls(frame);
-    }
   });
 
   slides = Array.from(slidesContainer.querySelectorAll(".slide"));
@@ -612,6 +613,7 @@ function setSlide(nextIndex) {
   history.replaceState(null, "", `#${index + 1}`);
   focusDeck();
   updateActiveAgendaLink();
+  refreshActiveSlide();
 }
 
 function setAgendaOpen(nextOpen) {
@@ -789,18 +791,10 @@ function handleFrameNavigationMessage(event) {
 function bindFrameControls(frame) {
   try {
     const frameWindow = frame.contentWindow;
-    const frameDocument = frame.contentDocument;
-
     if (frameWindow && !boundFrameWindows.has(frameWindow)) {
       frameWindow.addEventListener("wheel", handleWheel, { passive: false, capture: true });
       frameWindow.addEventListener("keydown", handleKeydown, true);
       boundFrameWindows.add(frameWindow);
-    }
-
-    if (frameDocument && !boundFrameDocuments.has(frameDocument)) {
-      frameDocument.addEventListener("wheel", handleWheel, { passive: false, capture: true });
-      frameDocument.addEventListener("keydown", handleKeydown, true);
-      boundFrameDocuments.add(frameDocument);
     }
   } catch (error) {
     console.warn("슬라이드 제어 이벤트를 연결하지 못했습니다.", error);

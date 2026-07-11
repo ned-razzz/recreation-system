@@ -29,3 +29,10 @@ async function loadMvp() {
 }
 
 loadMvp().catch(() => renderMvp(null));
+
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent || event.data?.type !== "recreation-slide-activate") {
+    return;
+  }
+  loadMvp().catch(() => renderMvp(null));
+});

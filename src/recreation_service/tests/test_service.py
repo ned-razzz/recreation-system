@@ -16,6 +16,8 @@ from src.recreation_service.main import (
     build_presentation_mvp,
     build_presentation_team_ranking,
     get_configured_base_url,
+    OPERATOR_TOKEN,
+    require_operator_token,
 )
 
 
@@ -98,6 +100,18 @@ class AccessInfoTest(unittest.TestCase):
         ):
             with self.assertRaises(RuntimeError):
                 get_configured_base_url()
+
+
+class OperatorAuthenticationTest(unittest.TestCase):
+    def test_valid_bearer_token_is_accepted(self) -> None:
+        require_operator_token(f"Bearer {OPERATOR_TOKEN}")
+
+    def test_missing_or_wrong_token_is_rejected(self) -> None:
+        for authorization in (None, "", "Bearer wrong-token", OPERATOR_TOKEN):
+            with self.subTest(authorization=authorization):
+                with self.assertRaises(HTTPException) as raised:
+                    require_operator_token(authorization)
+                self.assertEqual(raised.exception.status_code, 401)
 
 
 class PresentationTeamRankingTest(unittest.TestCase):
@@ -243,6 +257,26 @@ class ConnectionManagerTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(
             await self.manager.disconnect_user("P-1", second)  # type: ignore[arg-type]
         )
+
+    async def test_failed_last_user_socket_updates_connection_state(self) -> None:
+        connection_updates: list[tuple[str, bool]] = []
+
+        async def update_connection(participant_id: str, connected: bool) -> dict[str, int]:
+            connection_updates.append((participant_id, connected))
+            return {"value": 2}
+
+        manager = ConnectionManager(
+            lambda: asyncio.sleep(0, result={"value": 1}),
+            update_connection,
+        )
+        failed = FakeWebSocket(fail=True)
+        await manager.connect_user("P-failed", failed)  # type: ignore[arg-type]
+
+        await manager.publish_state({"value": 1})
+        await asyncio.sleep(0.15)
+
+        self.assertEqual(connection_updates, [("P-failed", False)])
+        await manager.close()
 
 
 if __name__ == "__main__":

@@ -38,12 +38,41 @@ const participantRankings = document.querySelector("#participantRankings");
 const topScorerMvp = document.querySelector("#topScorerMvp");
 const quizChallengerMvp = document.querySelector("#quizChallengerMvp");
 const activityAceMvp = document.querySelector("#activityAceMvp");
+const operatorTokenKey = "recreation.operator_token";
+const tokenFromUrl = new URLSearchParams(window.location.search).get("token");
 
 let socket;
 let reconnectTimer;
 let latestTeams = [];
 let latestParticipants = [];
 let latestSessionStatus = "ready";
+let operatorToken = tokenFromUrl || readOperatorToken();
+
+function readOperatorToken() {
+  try {
+    return window.localStorage.getItem(operatorTokenKey) || "";
+  } catch (_error) {
+    return "";
+  }
+}
+
+function storeOperatorToken(token) {
+  operatorToken = token.trim();
+  try {
+    window.localStorage.setItem(operatorTokenKey, operatorToken);
+  } catch (_error) {
+    // 저장소가 차단되어도 현재 페이지에서는 입력한 토큰을 계속 사용한다.
+  }
+}
+
+function ensureOperatorToken() {
+  if (!operatorToken) {
+    storeOperatorToken(window.prompt("서버 시작 로그의 운영자 토큰을 입력하세요.") || "");
+  } else if (tokenFromUrl) {
+    storeOperatorToken(tokenFromUrl);
+  }
+  return operatorToken;
+}
 let latestQuizCandidateId = "";
 let scoreParticipantSelectionOverride = "";
 
@@ -390,8 +419,12 @@ async function fetchSnapshot() {
 
 async function requestJson(path, options) {
   const response = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${ensureOperatorToken()}`,
+      ...(options?.headers || {}),
+    },
   });
 
   if (!response.ok) {
@@ -573,7 +606,14 @@ async function updateScore(scoreId, points) {
 
 function connectOperatorSocket() {
   window.clearTimeout(reconnectTimer);
-  socket = new WebSocket(websocketUrl("/ws/operator"));
+  const token = ensureOperatorToken();
+  if (!token) {
+    setConnectionState("토큰 필요", "is-closed");
+    return;
+  }
+  socket = new WebSocket(
+    websocketUrl(`/ws/operator?token=${encodeURIComponent(token)}`),
+  );
   setConnectionState("연결 중", "");
 
   socket.addEventListener("open", () => {
@@ -584,10 +624,21 @@ function connectOperatorSocket() {
     const message = JSON.parse(event.data);
     if (message.type === "state_snapshot") {
       renderState(message.payload);
+    } else if (message.type === "error") {
+      if (message.message === "operator_unauthorized") {
+        storeOperatorToken("");
+        setMessage(sessionMessage, "운영자 토큰이 올바르지 않습니다.", true);
+      } else {
+        setMessage(sessionMessage, `명령을 처리하지 못했습니다: ${message.message}`, true);
+      }
     }
   });
 
-  socket.addEventListener("close", () => {
+  socket.addEventListener("close", (event) => {
+    if (event.code === 1008) {
+      storeOperatorToken("");
+      setMessage(sessionMessage, "운영자 토큰을 다시 입력하세요.", true);
+    }
     setConnectionState("끊김", "is-closed");
     reconnectTimer = window.setTimeout(connectOperatorSocket, 1200);
   });

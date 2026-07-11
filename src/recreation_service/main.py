@@ -6,6 +6,7 @@ import ipaddress
 import json
 import logging
 import os
+import secrets
 import socket
 import sys
 import time
@@ -18,7 +19,9 @@ from urllib.parse import urlparse
 
 import qrcode
 from fastapi import (
+    Depends,
     FastAPI,
+    Header,
     HTTPException,
     Query,
     Request,
@@ -43,6 +46,10 @@ USER_GUI_VERSION = "20260711-3"
 BROADCAST_COALESCE_SECONDS = 0.05
 WEBSOCKET_SEND_TIMEOUT_SECONDS = 2.0
 logger = logging.getLogger(__name__)
+DEFAULT_OPERATOR_TOKEN = "nedrazzz"
+OPERATOR_TOKEN = (
+    os.environ.get("RECREATION_OPERATOR_TOKEN", "").strip() or DEFAULT_OPERATOR_TOKEN
+)
 
 
 class JoinRequest(BaseModel):
@@ -82,6 +89,14 @@ class ScoreUpdateRequest(BaseModel):
 
 class MvpConfirmRequest(BaseModel):
     participant_id: str
+
+
+def require_operator_token(
+    authorization: str | None = Header(default=None),
+) -> None:
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not secrets.compare_digest(token, OPERATOR_TOKEN):
+        raise HTTPException(status_code=401, detail="operator_unauthorized")
 
 
 def get_lan_ipv4_addresses() -> list[str]:
@@ -414,9 +429,13 @@ class ManagedConnection:
 
 class ConnectionManager:
     def __init__(
-        self, snapshot_provider: Callable[[], Awaitable[dict[str, Any]]]
+        self,
+        snapshot_provider: Callable[[], Awaitable[dict[str, Any]]],
+        connection_state_provider: Callable[[str, bool], Awaitable[dict[str, Any]]]
+        | None = None,
     ) -> None:
         self._snapshot_provider = snapshot_provider
+        self._connection_state_provider = connection_state_provider
         self._lock = asyncio.Lock()
         self._operators: dict[WebSocket, ManagedConnection] = {}
         self._users: dict[str, dict[WebSocket, ManagedConnection]] = {}
@@ -559,6 +578,7 @@ class ConnectionManager:
             ensure_ascii=False,
             separators=(",", ":"),
         )
+        disconnected_participants: list[str] = []
         async with self._lock:
             targets = list(self._operators.values())
             for connections in self._users.values():
@@ -582,6 +602,12 @@ class ConnectionManager:
                         user_connections.pop(connection.websocket, None)
                         if not user_connections:
                             self._users.pop(connection.participant_id, None)
+                            disconnected_participants.append(connection.participant_id)
+
+        if self._connection_state_provider:
+            for participant_id in set(disconnected_participants):
+                snapshot = await self._connection_state_provider(participant_id, False)
+                await self.publish_state(snapshot)
 
     async def _send(
         self,
@@ -613,7 +639,7 @@ class ConnectionManager:
 
 
 state = RecreationState()
-connections = ConnectionManager(state.snapshot)
+connections = ConnectionManager(state.snapshot, state.set_participant_connection)
 
 
 @asynccontextmanager
@@ -749,22 +775,25 @@ async def join_participant(payload: JoinRequest) -> dict[str, Any]:
     }
 
 
-@app.post("/api/session/reset")
+@app.post("/api/session/reset", dependencies=[Depends(require_operator_token)])
 async def reset_session() -> dict[str, Any]:
     return await state_response(state.reset_session())
 
 
-@app.post("/api/teams")
+@app.post("/api/teams", dependencies=[Depends(require_operator_token)])
 async def add_team(payload: TeamCreateRequest) -> dict[str, Any]:
     return await state_response(state.add_team(payload.name))
 
 
-@app.delete("/api/teams/{team_name}")
+@app.delete("/api/teams/{team_name}", dependencies=[Depends(require_operator_token)])
 async def delete_team(team_name: str) -> dict[str, Any]:
     return await state_response(state.delete_team(team_name))
 
 
-@app.post("/api/participants/{participant_id}/team")
+@app.post(
+    "/api/participants/{participant_id}/team",
+    dependencies=[Depends(require_operator_token)],
+)
 async def set_participant_team(
     participant_id: str, payload: ParticipantTeamRequest
 ) -> dict[str, Any]:
@@ -773,12 +802,12 @@ async def set_participant_team(
     )
 
 
-@app.post("/api/quiz/start-question")
+@app.post("/api/quiz/start-question", dependencies=[Depends(require_operator_token)])
 async def start_question() -> dict[str, Any]:
     return await state_response(state.start_question())
 
 
-@app.post("/api/quiz/reopen")
+@app.post("/api/quiz/reopen", dependencies=[Depends(require_operator_token)])
 async def reopen_question() -> dict[str, Any]:
     return await state_response(state.reopen_question())
 
@@ -790,12 +819,12 @@ async def submit_answer(payload: AnswerRequest) -> dict[str, Any]:
     return {"accepted": True, "state": snapshot}
 
 
-@app.post("/api/quiz/judge")
+@app.post("/api/quiz/judge", dependencies=[Depends(require_operator_token)])
 async def judge_answer(payload: QuizJudgmentRequest) -> dict[str, Any]:
     return await state_response(state.judge_answer(payload.result))
 
 
-@app.post("/api/scores")
+@app.post("/api/scores", dependencies=[Depends(require_operator_token)])
 async def add_score(payload: ScoreCreateRequest) -> dict[str, Any]:
     return await state_response(
         state.add_score(
@@ -807,7 +836,7 @@ async def add_score(payload: ScoreCreateRequest) -> dict[str, Any]:
     )
 
 
-@app.patch("/api/scores/{score_id}")
+@app.patch("/api/scores/{score_id}", dependencies=[Depends(require_operator_token)])
 async def update_score(score_id: str, payload: ScoreUpdateRequest) -> dict[str, Any]:
     return await state_response(
         state.update_score(
@@ -819,33 +848,58 @@ async def update_score(score_id: str, payload: ScoreUpdateRequest) -> dict[str, 
     )
 
 
-@app.post("/api/results/confirm")
+@app.post("/api/results/confirm", dependencies=[Depends(require_operator_token)])
 async def confirm_result(payload: MvpConfirmRequest) -> dict[str, Any]:
     return await state_response(state.confirm_mvp(payload.participant_id))
 
 
 @app.websocket("/ws/operator")
 async def operator_websocket(websocket: WebSocket) -> None:
+    token = websocket.query_params.get("token", "")
+    if not secrets.compare_digest(token, OPERATOR_TOKEN):
+        await websocket.accept()
+        await websocket.send_json({"type": "error", "message": "operator_unauthorized"})
+        await websocket.close(code=1008, reason="operator_unauthorized")
+        return
+
     await connections.connect_operator(websocket)
     await connections.send_snapshot(websocket, await state.snapshot())
 
     try:
         while True:
-            message = await websocket.receive_json()
-            message_type = message.get("type")
-
-            if message_type == "start_session":
-                snapshot = await state.start_session()
-                await connections.publish_state(snapshot)
-            elif message_type == "end_session":
-                snapshot = await state.end_session()
-                await connections.publish_state(snapshot)
-            elif message_type == "ping":
-                await connections.send_message(websocket, {"type": "pong"})
-            else:
+            try:
+                message = await websocket.receive_json()
+                if not isinstance(message, dict):
+                    raise ValueError("message must be an object")
+            except WebSocketDisconnect:
+                raise
+            except (TypeError, ValueError, json.JSONDecodeError):
                 await connections.send_message(
                     websocket,
-                    {"type": "error", "message": "unknown_operator_command"}
+                    {"type": "error", "message": "invalid_operator_message"},
+                )
+                continue
+
+            message_type = message.get("type")
+
+            try:
+                if message_type == "start_session":
+                    snapshot = await state.start_session()
+                    await connections.publish_state(snapshot)
+                elif message_type == "end_session":
+                    snapshot = await state.end_session()
+                    await connections.publish_state(snapshot)
+                elif message_type == "ping":
+                    await connections.send_message(websocket, {"type": "pong"})
+                else:
+                    await connections.send_message(
+                        websocket,
+                        {"type": "error", "message": "unknown_operator_command"},
+                    )
+            except HTTPException as error:
+                await connections.send_message(
+                    websocket,
+                    {"type": "error", "message": str(error.detail)},
                 )
     except WebSocketDisconnect:
         pass
@@ -858,7 +912,7 @@ async def user_websocket(websocket: WebSocket, participant_id: str) -> None:
     if not await state.has_participant(participant_id):
         await websocket.accept()
         await websocket.send_json({"type": "error", "message": "unknown_participant"})
-        await websocket.close(code=1008)
+        await websocket.close(code=1008, reason="unknown_participant")
         return
 
     await connections.connect_user(participant_id, websocket)
@@ -867,7 +921,18 @@ async def user_websocket(websocket: WebSocket, participant_id: str) -> None:
 
     try:
         while True:
-            message = await websocket.receive_json()
+            try:
+                message = await websocket.receive_json()
+                if not isinstance(message, dict):
+                    raise ValueError("message must be an object")
+            except WebSocketDisconnect:
+                raise
+            except (TypeError, ValueError, json.JSONDecodeError):
+                await connections.send_message(
+                    websocket,
+                    {"type": "error", "message": "invalid_user_message"},
+                )
+                continue
             if message.get("type") == "ping":
                 await connections.send_message(websocket, {"type": "pong"})
     except WebSocketDisconnect:
