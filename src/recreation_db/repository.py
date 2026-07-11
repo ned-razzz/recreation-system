@@ -517,6 +517,17 @@ class RecreationRepository:
             )
             return self._snapshot(connection)
 
+    def delete_score(self, score_id: str) -> dict[str, Any]:
+        with self._connect(write=True) as connection:
+            self._assert_session_active(connection)
+            deleted = connection.execute(
+                "DELETE FROM score_events WHERE score_id = ?",
+                (score_id,),
+            )
+            if deleted.rowcount == 0:
+                raise HTTPException(status_code=404, detail="unknown_score")
+            return self._snapshot(connection)
+
     def confirm_mvp(self, participant_id: str) -> dict[str, Any]:
         with self._connect(write=True) as connection:
             self._assert_session_active(connection)
