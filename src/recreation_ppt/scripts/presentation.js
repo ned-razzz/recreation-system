@@ -15,16 +15,6 @@ const slideSources = [
     type: "section"
   },
   {
-    src: "./slides/03-access/03-01-access-join-01.html",
-    title: "참여자 접속 방법",
-    type: "content"
-  },
-  {
-    src: "./slides/03-access/03-02-access-usage-01.html",
-    title: "시스템 사용 방법",
-    type: "content"
-  },
-  {
     src: "./slides/03-access/03-03-access-team-01.html",
     title: "팀 배정",
     type: "content"
@@ -455,21 +445,6 @@ const slideSources = [
     type: "section"
   },
   {
-    src: "./slides/07-01-mvp-top-scorer.html",
-    title: "개인 평균 득점 MVP",
-    type: "content"
-  },
-  {
-    src: "./slides/07-02-mvp-quiz-attempts.html",
-    title: "퀴즈 최다 시도 MVP",
-    type: "content"
-  },
-  {
-    src: "./slides/07-03-mvp-activity-scorer.html",
-    title: "활동 게임 최다 득점 MVP",
-    type: "content"
-  },
-  {
     src: "./slides/04-end.html",
     title: "함께해 주셔서 감사합니다",
     type: "end"
@@ -499,6 +474,10 @@ const boundFrameWindows = new WeakSet();
 
 function isEditableBrandAnswerSlide(src) {
   return /04-01-quiz-brand-answer-\d+\.html$/.test(src);
+}
+
+function isInteractiveLyricsQuestionSlide(src) {
+  return /05-05-activity-lyrics-question-(?:08|09|10|11|12)\.html$/.test(src);
 }
 
 function refreshActiveSlide() {
@@ -580,14 +559,18 @@ function renderSlides() {
     const frame = document.createElement("iframe");
     frame.className = "slide-frame";
     const isEditableFrame = isEditableBrandAnswerSlide(slideSource.src);
+    const isInteractiveFrame = isInteractiveLyricsQuestionSlide(slideSource.src);
     if (isEditableFrame) {
       frame.classList.add("slide-frame-editable");
+    }
+    if (isInteractiveFrame) {
+      frame.classList.add("slide-frame-interactive");
     }
     frame.title = slideSource.title;
     frame.loading = slideIndex === 0 ? "eager" : "lazy";
     frame.setAttribute("scrolling", "no");
     frame.addEventListener("load", () => {
-      if (!isEditableFrame) {
+      if (!isEditableFrame && !isInteractiveFrame) {
         bindFrameControls(frame);
       }
     });

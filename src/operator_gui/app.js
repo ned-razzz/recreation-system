@@ -267,7 +267,7 @@ function renderScoreControls(participants, quiz, session) {
 function renderScoreEvents(scoreEvents, session) {
   const disabled = session.status === "active" ? "" : " disabled";
   if (!scoreEvents.length) {
-    scoreRows.innerHTML = '<tr><td colspan="4" class="empty">점수 이력 없음</td></tr>';
+    scoreRows.innerHTML = '<tr><td colspan="5" class="empty">점수 이력 없음</td></tr>';
     return;
   }
 
@@ -276,12 +276,14 @@ function renderScoreEvents(scoreEvents, session) {
       (event) => `
         <tr data-score-id="${escapeHtml(event.score_id)}">
           <td>${escapeHtml(event.nickname)}</td>
+          <td>${escapeHtml(event.team || "-")}</td>
           <td>${event.score_type === "activity" ? "활동 게임" : "기타"}</td>
           <td>
             <input class="score-edit-points" type="number" step="1" value="${escapeHtml(event.points)}"${disabled} />
           </td>
           <td>
             <button class="small secondary score-update-button" type="button"${disabled}>저장</button>
+            <button class="small danger score-delete-button" type="button"${disabled}>삭제</button>
           </td>
         </tr>
       `,
@@ -706,6 +708,29 @@ async function updateScore(scoreId, points) {
   }
 }
 
+async function deleteScore(scoreId) {
+  if (!window.confirm("이 점수 이력을 삭제할까요?")) {
+    return;
+  }
+
+  setMessage(scoreMessage, "");
+  try {
+    await requestJson(`/api/scores/${encodeURIComponent(scoreId)}`, {
+      method: "DELETE",
+    });
+  } catch (error) {
+    const message =
+      error.message === "unknown_score"
+        ? "이미 삭제되었거나 존재하지 않는 점수 이력입니다."
+        : error.message === "session_not_started"
+        ? "세션 시작 후 점수 이력을 삭제할 수 있습니다."
+        : error.message === "session_ended"
+        ? "종료된 세션에서는 점수 이력을 삭제할 수 없습니다."
+        : "점수 이력을 삭제할 수 없습니다.";
+    setMessage(scoreMessage, message, true);
+  }
+}
+
 function connectOperatorSocket() {
   window.clearTimeout(reconnectTimer);
   const token = ensureOperatorToken();
@@ -844,12 +869,19 @@ scoreParticipantSelect.addEventListener("change", () => {
 });
 
 scoreRows.addEventListener("click", (event) => {
-  const button = event.target.closest(".score-update-button");
+  const button = event.target.closest(
+    ".score-update-button, .score-delete-button",
+  );
   if (!button) {
     return;
   }
 
   const row = button.closest("[data-score-id]");
+  if (button.classList.contains("score-delete-button")) {
+    deleteScore(row.dataset.scoreId);
+    return;
+  }
+
   const pointsInput = row.querySelector(".score-edit-points");
   updateScore(row.dataset.scoreId, Number(pointsInput.value));
 });

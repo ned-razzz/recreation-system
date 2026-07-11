@@ -1,1 +1,91 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>가사 맞추기 문제 8</title><link rel="stylesheet" href="../../../styles/common.css"><link rel="stylesheet" href="./05-05-activity-lyrics.css"></head><body><section class="slide" data-kicker="Content"><div class="header"><h2>가사 맞추기</h2></div><div class="content"><div class="lyrics-panel"><div class="slide-label">문제8</div><div class="lyrics-content"><p class="song-title">[아파트]</p><div class="lyrics-lines"><p>Don't you want me like I want you, baby?</p><p>(ㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇ?)</p><p>Sleep tomorrow, but tonight go crazy</p><p>All you gotta do is just meet me at the</p><p>아파트, 아파트, 아파트, 아파트</p></div></div></div></div></section></body></html>
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>가사 맞추기 문제 8</title>
+    <link rel="stylesheet" href="../../../styles/common.css">
+    <link rel="stylesheet" href="./05-05-activity-lyrics.css">
+  </head>
+  <body>
+    <section class="slide" data-kicker="Content">
+      <div class="header"><h2>가사 맞추기</h2></div>
+      <div class="content">
+        <div class="lyrics-panel">
+          <div class="slide-label">문제8</div>
+          <div class="lyrics-content">
+            <p class="song-title">[아파트]</p>
+            <div class="music-player">
+              <audio src="../../../assets/lyrics_songs/08.m4a" preload="metadata"></audio>
+              <button class="music-play-button" type="button" aria-label="음악 재생">
+                <span class="music-play-icon" aria-hidden="true"></span>
+                <span class="music-play-text">음악 재생</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <script>
+      const audio = document.querySelector("audio");
+      const button = document.querySelector(".music-play-button");
+      const text = button.querySelector(".music-play-text");
+      const navigate = (action) =>
+        window.parent.postMessage({ type: "recreation-slide-nav", action }, "*");
+
+      button.addEventListener("click", () => (audio.paused ? audio.play() : audio.pause()));
+      audio.addEventListener("play", () => {
+        button.classList.add("is-playing");
+        button.setAttribute("aria-label", "음악 일시정지");
+        text.textContent = "일시정지";
+      });
+      audio.addEventListener("pause", () => {
+        button.classList.remove("is-playing");
+        button.setAttribute("aria-label", "음악 재생");
+        text.textContent = "음악 재생";
+      });
+      audio.addEventListener("ended", () => {
+        audio.currentTime = 0;
+      });
+
+      window.addEventListener("keydown", (event) => {
+        let action;
+        if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "f") {
+          action = "fullscreen";
+        } else if (event.ctrlKey && event.key.toLowerCase() === "m") {
+          action = "toggle-agenda";
+        } else if (
+          ["ArrowDown", "ArrowRight", "PageDown"].includes(event.key) ||
+          (event.key === " " && document.activeElement !== button)
+        ) {
+          action = "next";
+        } else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(event.key)) {
+          action = "previous";
+        } else if (event.key === "Home") {
+          action = "home";
+        } else if (event.key === "End") {
+          action = "end";
+        }
+        if (action) {
+          event.preventDefault();
+          navigate(action);
+        }
+      });
+
+      let wheelReady = true;
+      window.addEventListener(
+        "wheel",
+        (event) => {
+          event.preventDefault();
+          if (!wheelReady || Math.abs(event.deltaY) < 8) return;
+          wheelReady = false;
+          navigate(event.deltaY > 0 ? "next" : "previous");
+          setTimeout(() => {
+            wheelReady = true;
+          }, 450);
+        },
+        { passive: false }
+      );
+    </script>
+  </body>
+</html>

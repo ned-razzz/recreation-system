@@ -434,6 +434,9 @@ class RecreationState:
             score_type,
         )
 
+    async def delete_score(self, score_id: str) -> dict[str, Any]:
+        return await self._run(self._repository.delete_score, score_id)
+
     async def confirm_mvp(self, participant_id: str) -> dict[str, Any]:
         return await self._run(self._repository.confirm_mvp, participant_id)
 
@@ -887,6 +890,11 @@ async def update_score(score_id: str, payload: ScoreUpdateRequest) -> dict[str, 
             payload.score_type,
         )
     )
+
+
+@app.delete("/api/scores/{score_id}", dependencies=[Depends(require_operator_token)])
+async def delete_score(score_id: str) -> dict[str, Any]:
+    return await state_response(state.delete_score(score_id))
 
 
 @app.post("/api/results/confirm", dependencies=[Depends(require_operator_token)])

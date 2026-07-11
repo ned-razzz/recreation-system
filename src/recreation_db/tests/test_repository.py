@@ -125,6 +125,28 @@ class RecreationRepositoryTest(unittest.TestCase):
             self.repository.delete_dummy_participant(participant["participant_id"])
         self.assertEqual(raised.exception.detail, "not_dummy_participant")
 
+    def test_score_delete_removes_event_and_recalculates_totals(self) -> None:
+        self.repository.start_session()
+        participant = self.repository.join_participant("참가자", "참가자", None)[0]
+        snapshot = self.repository.add_score(
+            participant["participant_id"], 50, "삭제할 점수"
+        )
+        score_id = snapshot["score_events"][0]["score_id"]
+
+        deleted = self.repository.delete_score(score_id)
+
+        self.assertEqual(deleted["score_events"], [])
+        scorer = next(
+            row
+            for row in deleted["scores"]["participants"]
+            if row["participant_id"] == participant["participant_id"]
+        )
+        self.assertEqual(scorer["score"], 0)
+
+        with self.assertRaises(HTTPException) as raised:
+            self.repository.delete_score(score_id)
+        self.assertEqual(raised.exception.detail, "unknown_score")
+
     def test_dummy_can_be_added_and_deleted_before_session_starts(self) -> None:
         dummy, snapshot = self.repository.add_dummy_participant("준비 더미", "테스트")
         self.assertEqual(snapshot["session"]["status"], "ready")
@@ -318,6 +340,13 @@ class RecreationRepositoryTest(unittest.TestCase):
         ]
 
         self.assertEqual([row["score"] for row in candidates], [20, 30])
+
+        result_candidates = self.repository.snapshot()["results"]["mvp_candidates"]
+        self.assertEqual(
+            [row["score"] for row in result_candidates["median_score"]],
+            [20, 30],
+        )
+        self.assertNotIn("top_score", result_candidates)
 
 
 if __name__ == "__main__":
